@@ -15,12 +15,15 @@ export const LEVEL_16: LevelDefinition = {
     musicTrack: "/sound/day.mp3",
     reward: { money: 150 },
     tiles: [
-        ["normal", "normalDark", "normal", "sunflowerStatue", "normal", "normalDark", "normal", "normalDark"],
-        ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
         ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
         ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
+        ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
+        ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
+    ],
+    tileObjects: [
+        { row: 0, col: 3, type: "sunflowerStatue" },
     ],
     waves: [
         { zombies: [{ type: "basic", count: 3 }] },

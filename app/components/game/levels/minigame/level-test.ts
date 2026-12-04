@@ -35,10 +35,13 @@ export const LEVEL_test: LevelDefinition = {
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
-    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "grave", "normalDark"],
+    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
+  ],
+  tileObjects: [
+    { row: 2, col: 6, type: "grave" },
   ],
   // Each wave batch spawns together; boss waves use the boss spawn timing.
   waves: [

@@ -11,7 +11,13 @@ export type LevelChallenge =
   | { type: "maxPlantsOnLawn"; amount: number }
   | { type: "usePlant"; plants: BasePlantTypeKey[] }
   | { type: "killZombiesWithin"; count: number; seconds: number };
-import type { TileType } from "./tiles";
+import type { TerrainTileType, TileObjectType } from "./tiles";
+
+export interface TileObjectPlacement {
+  row: number;
+  col: number;
+  type: TileObjectType;
+}
 
 export interface LevelReward {
   money?: number;
@@ -43,7 +49,8 @@ export interface LevelConfig {
   skySunIntervalMs?: number;
   gloveRechargeMs: number;
   reward?: LevelReward;
-  tiles: TileType[][];
+  tiles: TerrainTileType[][];
+  tileObjects: TileObjectPlacement[];
 }
 
 export interface ConveyorConfig {

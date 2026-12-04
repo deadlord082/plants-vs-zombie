@@ -723,9 +723,6 @@ export default function GameScreen() {
     const obstacle = statuesRef.current.find((item) => item.row === row && item.col === col);
     if (obstacle) return obstacle.type;
     const configuredTile = currentLevelRef.current?.tiles[row]?.[col] || "normal";
-    if (configuredTile === "grave" || configuredTile === "sunflowerStatue" || configuredTile === "sunShroomStatue" || configuredTile === "crater") {
-      return (row + col) % 2 === 0 ? "normal" : "normalDark";
-    }
     return configuredTile;
   };
 
@@ -842,17 +839,14 @@ export default function GameScreen() {
     setCurrentLevel(levelToStart);
     currentLevelRef.current = levelToStart;
     compiledLevelRef.current = compiledLevel;
-    const levelStatues = levelToStart.tiles.flatMap((tiles, row) => tiles
-      .map((tile, col): StatueInstance | null => {
-        if (tile === "sunflowerStatue" || tile === "sunShroomStatue") {
-          return { id: createId(), row, col, type: tile, hp: 1000 };
-        }
-        if (tile === "crater") return { id: createId(), row, col, type: "crater" };
-        return tile === "grave"
-          ? { id: createId(), row, col, type: tile, image: `/other/grave${Math.floor(random() * 3) + 1}.webp` }
-          : null;
-      })
-      .filter((obstacle): obstacle is StatueInstance => obstacle !== null));
+    const levelStatues = levelToStart.tileObjects.map(({ row, col, type }): StatueInstance => ({
+      id: createId(),
+      row,
+      col,
+      type,
+      ...(type === "sunflowerStatue" || type === "sunShroomStatue" ? { hp: 1000 } : {}),
+      ...(type === "grave" ? { image: `/other/grave${Math.floor(random() * 3) + 1}.webp` } : {}),
+    }));
     statuesRef.current = levelStatues;
     setStatues(levelStatues);
     spawnScheduleRef.current = {
@@ -1686,7 +1680,7 @@ export default function GameScreen() {
 
     if (currentLevel.skySunIntervalMs && !isDefensePlanning && now >= nextSkySunAtRef.current) {
       const plantableTiles = currentLevel.tiles.flatMap((tiles, row) =>
-        tiles.map((tile, col) => ({ row, col })).filter(({ row, col }) => getTileDefinition(currentLevel.tiles[row][col]).canPlant),
+        tiles.map((_, col) => ({ row, col })).filter(({ row, col }) => getTileDefinition(getPlayableTile(row, col)).canPlant),
       );
       const target = plantableTiles[Math.floor(random() * plantableTiles.length)];
       if (target) {
@@ -3108,7 +3102,25 @@ export default function GameScreen() {
                   return <article key={spec.key} className="almanac-card"><div className="almanac-art zombie-art relative"><img src={getZombieImage(spec.key)} alt="" />{armorImage && <img src={armorImage} alt="" className={`absolute object-contain ${spec.key === "screenDoorZombie" ? "zombie-screen-door-preview" : spec.key === "footballZombie" ? "football-helmet-preview" : "zombie-helmet-preview"}`} />}</div><div><p className="almanac-type">{t("Zombie")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><dl><div><dt>{t("Defeated")}</dt><dd>{playerData.zombieKills[spec.key]}</dd></div><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div><div><dt>{t("Speed")}</dt><dd>{Math.round(spec.moveMs / 100) / 10}s / {t("tile")}</dd></div><div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div><div><dt>{t("Attack")}</dt><dd>{spec.attackMs / 1000}s</dd></div><div><dt>{t("Armor")}</dt><dd>{spec.armor}</dd></div></dl></div></article>;
                 })}
               {almanacCategory === "zombies" && !Object.values(ZOMBIE_SPECS).some((spec) => (playerData.zombieKills[spec.key] || 0) > 0) && <p className="almanac-empty">{t("No zombies defeated yet.")}</p>}
-              {almanacCategory === "tiles" && Object.values(TILE_DEFINITIONS).map((tile) => <article key={tile.key} className="almanac-card tile-card"><div className={`almanac-tile-swatch ${tile.key}`} /><div><p className="almanac-type">{t("Tile")}</p><h3>{t(({ normal: "Lawn", normalDark: "Dark lawn", obstructed: "Obstructed", sunflowerStatue: "Sunflower statue", sunShroomStatue: "Sun-shroom statue", grave: "Gravestone", crater: "Crater" } as Record<string, string>)[tile.key] || tile.key)}</h3><p>{t(tile.description)}</p><dl><div><dt>{t("Plantable")}</dt><dd>{t(tile.canPlant ? "Yes" : "No")}</dd></div><div><dt>{t("Label")}</dt><dd>{t(tile.label || "None")}</dd></div></dl></div></article>)}
+              {almanacCategory === "tiles" && Object.values(TILE_DEFINITIONS).map((tile) => (
+                <article key={tile.key} className="almanac-card tile-card">
+                  <div
+                    className={`almanac-tile-swatch ${tile.layer}`}
+                    style={{ backgroundImage: `url("${tile.layer === "terrain" ? tile.image : "/other/tile-dark.webp"}")` }}
+                  >
+                    {tile.layer === "object" && tile.objectImage && <img src={tile.objectImage} alt="" />}
+                  </div>
+                  <div>
+                    <p className="almanac-type">{t("Tile")}</p>
+                    <h3>{t(({ normal: "Lawn", normalDark: "Dark lawn", obstructed: "Obstructed", sunflowerStatue: "Sunflower statue", sunShroomStatue: "Sun-shroom statue", grave: "Gravestone", crater: "Crater" } as Record<string, string>)[tile.key] || tile.key)}</h3>
+                    <p>{t(tile.description)}</p>
+                    <dl>
+                      <div><dt>{t("Plantable")}</dt><dd>{t(tile.canPlant ? "Yes" : "No")}</dd></div>
+                      <div><dt>{t("Label")}</dt><dd>{t(tile.label || "None")}</dd></div>
+                    </dl>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         )}
@@ -3249,12 +3261,9 @@ export default function GameScreen() {
                   const tilePlants = plants.filter((item) => item.row === row && item.col === col);
                   const statue = statues.find((item) => item.row === row && item.col === col);
                   const configuredTile = currentLevel?.tiles[row]?.[col] || "normal";
-                  const removedObstacleTile = !statue && (configuredTile === "grave"
-                    || configuredTile === "sunflowerStatue" || configuredTile === "sunShroomStatue");
-                  const tileType = statue?.type || (removedObstacleTile
-                    ? (row + col) % 2 === 0 ? "normal" : "normalDark"
-                    : configuredTile);
+                  const tileType = statue?.type || configuredTile;
                   const tile = getTileDefinition(tileType);
+                  const terrain = getTileDefinition(configuredTile);
                   const tileExplosionEffects = explosionEffects.filter((effect) =>
                     effect.row === row && Math.floor(effect.col) === col);
 
@@ -3282,6 +3291,15 @@ export default function GameScreen() {
                       aria-label={t(tile.label || "Available lawn tile")}
                       className={`relative min-h-16 overflow-visible p-2 text-left transition ${tile.className} ${currentLevel?.mode === "wall-nut-bowling" && col === 2 ? "bowling-boundary-tile" : ""}`}
                     >
+                      {terrain.image && (
+                        <img
+                          src={terrain.image}
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
+                        />
+                      )}
                       {statue && (statue.type === "sunflowerStatue" || statue.type === "sunShroomStatue") && (
                         <div className="absolute inset-0 z-10 pointer-events-none">
                           <img src={statue.type === "sunShroomStatue" ? "/other/sun-shroom-statue.webp" : "/other/sunflower-statue.webp"} alt={t(statue.type === "sunShroomStatue" ? "Sun-shroom statue" : "Sunflower statue")} className="h-full w-full object-contain" />

@@ -9,11 +9,29 @@ const validateTileMap = (tiles: LevelDefinition["tiles"], levelId: number) => {
   }
 };
 
+const validateTileObjects = (def: LevelDefinition) => {
+  const rows = def.tiles.length;
+  const cols = def.tiles[0]?.length || 0;
+  const occupied = new Set<string>();
+  for (const object of def.tileObjects || []) {
+    if (!Number.isInteger(object.row) || !Number.isInteger(object.col)
+      || object.row < 0 || object.row >= rows || object.col < 0 || object.col >= cols) {
+      throw new Error(`Level ${def.id} tile object is outside the tile map.`);
+    }
+    const key = `${object.row}-${object.col}`;
+    if (occupied.has(key)) {
+      throw new Error(`Level ${def.id} has multiple tile objects at ${key}.`);
+    }
+    occupied.add(key);
+  }
+};
+
 /**
  * Compiles a level definition into a game-usable format
  */
 export function compileLevelDefinition(def: LevelDefinition): CompiledLevelConfig {
   validateTileMap(def.tiles, def.id);
+  validateTileObjects(def);
   const mode = def.mode || "standard";
   if (def.initialSun !== undefined && (!Number.isInteger(def.initialSun) || def.initialSun < 0)) {
     throw new Error(`Level ${def.id} initialSun must be a non-negative integer.`);
@@ -106,6 +124,7 @@ export function compileLevelDefinition(def: LevelDefinition): CompiledLevelConfi
     reward: def.reward,
     challenges: def.challenges,
     tiles: def.tiles,
+    tileObjects: def.tileObjects || [],
     preWaveCount,
     wave1Count,
     midCount,
@@ -147,5 +166,6 @@ export function toLevelConfig(compiled: CompiledLevelConfig): LevelConfig {
     reward: compiled.reward,
     challenges: compiled.challenges,
     tiles: compiled.tiles,
+    tileObjects: compiled.tileObjects,
   };
 }

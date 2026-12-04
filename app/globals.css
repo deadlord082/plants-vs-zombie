@@ -2033,34 +2033,21 @@ body {
 }
 
 .almanac-tile-swatch {
+  position: relative;
   min-height: 7rem;
+  overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.2);
   border-radius: 0.4rem;
+  background-position: center;
+  background-size: cover;
 }
 
-.almanac-tile-swatch.normal {
-  background: #4e882e;
-}
-
-.almanac-tile-swatch.normalDark {
-  background: #245b2b;
-}
-
-.almanac-tile-swatch.obstructed {
-  background: #69615a;
-}
-
-.almanac-tile-swatch.sunflowerStatue,
-.almanac-tile-swatch.sunShroomStatue {
-  background: linear-gradient(135deg, #4e882e, #b49554);
-}
-
-.almanac-tile-swatch.grave {
-  background: linear-gradient(135deg, #245b2b, #57534e);
-}
-
-.almanac-tile-swatch.crater {
-  background: linear-gradient(135deg, #3b322d, #70645a);
+.almanac-tile-swatch img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 @keyframes sun-float {

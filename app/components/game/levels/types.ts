@@ -2,8 +2,8 @@
  * Level definition types for easy level creation
  */
 
-import type { TileType } from "../tiles";
-import type { ConveyorConfig, LevelCategory, LevelChallenge, LevelMode, LevelReward } from "../types";
+import type { TerrainTileType } from "../tiles";
+import type { ConveyorConfig, LevelCategory, LevelChallenge, LevelMode, LevelReward, TileObjectPlacement } from "../types";
 
 export interface ZombieSpawn {
   type: "basic" | "imp" | "cone" | "bucket" | "footballZombie" | "chickenJockeyZombie" | "screenDoorZombie"
@@ -36,7 +36,8 @@ export interface LevelDefinition {
   gloveRechargeMs?: number;
   reward?: LevelReward;
   challenges?: LevelChallenge[];
-  tiles: TileType[][];
+  tiles: TerrainTileType[][];
+  tileObjects?: TileObjectPlacement[];
   // Each wave spawns together unless it is marked as a boss wave.
   waves: WaveDefinition[];
 }
@@ -64,7 +65,8 @@ export interface CompiledLevelConfig {
   gloveRechargeMs: number;
   reward?: LevelReward;
   challenges?: LevelChallenge[];
-  tiles: TileType[][];
+  tiles: TerrainTileType[][];
+  tileObjects: TileObjectPlacement[];
   // Total pre-wave zombies
   preWaveCount: number;
   // Total zombies in each boss wave

@@ -1,5 +1,7 @@
 ----------------- truc a faire classé par importance -----------------------
 
+cheat code, iamthelord
+
 choper des vrais assets pour les projectiles des fusions.
 faire un meilleur assets pour le trophy impossible
 ??? rajouter un lawnmower par niveaux qui se déclenche une fois dans la lane perdante.

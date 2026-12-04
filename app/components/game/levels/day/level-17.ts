@@ -17,10 +17,14 @@ export const LEVEL_17: LevelDefinition = {
     tiles: [
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
         ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
-        ["normal", "normalDark", "normal", "normalDark", "sunflowerStatue", "normalDark", "normal", "normalDark"],
+        ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
         ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
-        ["normalDark", "normal", "normalDark", "normal", "normalDark", "sunflowerStatue", "normalDark", "normal"],
+        ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
+    ],
+    tileObjects: [
+        { row: 2, col: 4, type: "sunflowerStatue" },
+        { row: 5, col: 5, type: "sunflowerStatue" },
     ],
     waves: [
         { zombies: [{ type: "basic", count: 3 }] },
