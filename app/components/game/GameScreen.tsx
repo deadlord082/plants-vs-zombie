@@ -43,48 +43,33 @@ import type {
   LevelChallenge,
   StatueInstance,
   ZombieProjectile,
+  PlayerStatistics,
+  Difficulty,
 } from "./types";
 import { LEVELS } from "./levels";
-import { getTileDefinition, TILE_DEFINITIONS } from "./tiles";
+import { getTileDefinition } from "./tiles";
 import { detectBrowserLanguage, isLanguage, translate, type Language } from "./i18n";
+import AlmanacScreen, { type AlmanacCategory } from "./AlmanacScreen";
+import MainMenu from "./MainMenu";
+import {
+  CATEGORY_BACKGROUND_IMAGES,
+  CategorySelectScreen,
+  LEVEL_CATEGORIES,
+  LevelSelectScreen,
+} from "./LevelScreens";
+import {
+  getPlantImage,
+  getZombieArmorPreviewImage,
+  getZombieArmorType,
+  getZombieImage,
+  getZombieLabel,
+} from "./assets";
 
 const createId = () => Math.random().toString(36).slice(2, 9);
 const random = () => Math.random();
 const currentTime = () => Date.now();
 
 const tileKey = (row: number, col: number) => `${row}-${col}`;
-
-const PLANT_IMAGES: Partial<Record<PlantTypeKey, string>> = {
-  peaShooter: "/plants/plant_peashooter.webp",
-  sunflower: "/plants/sunflower.webp",
-  wallNut: "/plants/wall-nut.webp",
-  chomper: "/plants/chomper.webp",
-  cherryBomb: "/plants/cherry-bomb.webp",
-  doomShroom: "/plants/doom-shroom.webp",
-  icebergLettuce: "/plants/iceberg_lettuce.webp",
-  peanut: "/plants/peanut.webp",
-  sunNut: "/plants/sun-nut.webp",
-  tallNut: "/plants/tall-nut.webp",
-  chompNut: "/plants/chomp-nut.webp",
-  explodeONut: "/plants/explode-o-nut_1.webp",
-  twinSunflower: "/plants/twin-sunflower.webp",
-  sunBomb: "/plants/sun-bomb.webp",
-  sunChomper: "/plants/sun-chomper.webp",
-  sunshooter: "/plants/sunshooter.webp",
-  repeater: "/plants/repeater.webp",
-  chompShooter: "/plants/chomp-shooter.webp",
-  cherryBomber: "/plants/cherry-bomber.webp",
-  cherryChomper: "/plants/cherry-chomper.webp",
-  frozenCherry: "/plants/frozen-cherry.webp",
-  snowPeashooter: "/plants/snow-peashooter.webp",
-  frostNut: "/plants/frost-nut.webp",
-  puffShroom: "/plants/puff-shroom.webp",
-  fumeShroom: "/plants/fume-shroom.webp",
-  hypnoShroom: "/plants/hypno-shroom.webp",
-};
-
-const getPlantImage = (plantType: PlantTypeKey) =>
-  PLANT_SPECS[plantType].plantImage || PLANT_IMAGES[plantType] || "/plants/puff-shroom.webp";
 
 const canPlantDirectlyOnWater = (plantType: PlantTypeKey) => {
   const spec = PLANT_SPECS[plantType];
@@ -166,34 +151,6 @@ const getPlantDamageStage = (plantType: PlantTypeKey, hp: number) =>
     ? hp <= 2000 ? 2 : hp <= 4000 ? 1 : 0
     : getNutDamageStage(hp);
 
-const getZombieImage = (zombieType: string) => ({
-  imp: "/zombie/imp.webp",
-  gargantuar: "/zombie/gargantuar.webp",
-  duckyTubeZombie: "/zombie/ducky-tube-zombie.webp",
-  duckyTubeConeZombie: "/zombie/ducky-tube-zombie.webp",
-  duckyTubeBucketZombie: "/zombie/ducky-tube-zombie.webp",
-  footballZombie: "/zombie/football-zombie.webp",
-  chickenJockeyZombie: "/zombie/chicken-jockey-zombie.webp",
-  wallNutZombie: "/zombie/wall-nut-zombie.webp",
-  peashooterZombie: "/zombie/peashooter-zombie.webp",
-  horseman: "/zombie/zombie-horseman.webp",
-  undyingWraith: "/zombie/undying-wraith.webp",
-  poleVaulting: "/zombie/pole-vaulting-zombie.webp",
-  elephant: "/zombie/elephant.webp",
-}[zombieType] || "/zombie/zombie.webp");
-
-const getZombieArmorType = (zombieType: string) => ({
-  duckyTubeConeZombie: "cone",
-  duckyTubeBucketZombie: "bucket",
-}[zombieType] || zombieType);
-
-const getZombieArmorPreviewImage = (zombieType: string) => ({
-  cone: "/zombie/cone.webp",
-  bucket: "/zombie/bucket.webp",
-  footballZombie: "/zombie/football-zombie-helmet.webp",
-  screenDoorZombie: "/zombie/screen-door.webp",
-}[getZombieArmorType(zombieType)]);
-
 const getZombieArmorImage = (zombieType: string, armor: number, armorBrokenAt?: number, now = Date.now()) => {
   const armorType = getZombieArmorType(zombieType);
   const armorSpec = armorType === "cone"
@@ -213,14 +170,6 @@ const getZombieArmorImage = (zombieType: string, armor: number, armorBrokenAt?: 
       : armorType === "screenDoorZombie" ? "/zombie/screen-door.webp"
         : "/zombie/bucket.webp";
 };
-
-const getZombieLabel = (zombieType: string) => zombieType === "basic"
-  ? "Basic zombie"
-  : zombieType === "cone"
-    ? "Conehead zombie"
-    : zombieType === "bucket"
-      ? "Buckethead zombie"
-      : ZOMBIE_SPECS[zombieType]?.name || zombieType;
 
 const applyZombieDamage = (zombie: ZombieInstance, damage: number, now: number, bypassArmor = false): ZombieInstance => {
   const armorDamage = Math.min(zombie.armor, damage);
@@ -270,20 +219,7 @@ const COIN_LIFETIME_MS = 15000;
 const INTRO_TEXT_DURATION_MS = 4000;
 const PLAYER_DATA_STORAGE_KEY = "plants-vs-zombie-player";
 const MUSIC_SETTINGS_STORAGE_KEY = "plants-vs-zombie-music-volume";
-type AlmanacCategory = "plants" | "zombies" | "tiles" | "statistics";
 type RewardAnimation = "ground" | "unlocking" | "coins" | "transition";
-type PlayerStatistics = {
-  plantsPlanted: number;
-  plantsDug: number;
-  plantsMoved: number;
-  plantsDied: number;
-  damageDealt: number;
-  damageTaken: number;
-  sunCollected: number;
-  sunProduced: number;
-  sunSpent: number;
-  zombiesDefeated: number;
-};
 
 const DEFAULT_PLAYER_STATISTICS: PlayerStatistics = {
   plantsPlanted: 0,
@@ -297,18 +233,6 @@ const DEFAULT_PLAYER_STATISTICS: PlayerStatistics = {
   sunSpent: 0,
   zombiesDefeated: 0,
 };
-const PLAYER_STATISTIC_LABELS: Array<{ key: keyof PlayerStatistics; label: string }> = [
-  { key: "plantsPlanted", label: "Plants planted" },
-  { key: "plantsDug", label: "Plants dug up" },
-  { key: "plantsMoved", label: "Plants moved" },
-  { key: "plantsDied", label: "Plants lost" },
-  { key: "damageDealt", label: "Damage dealt" },
-  { key: "damageTaken", label: "Damage taken by plants" },
-  { key: "sunCollected", label: "Sun collected" },
-  { key: "sunProduced", label: "Sun produced" },
-  { key: "sunSpent", label: "Sun spent" },
-  { key: "zombiesDefeated", label: "Zombies defeated" },
-];
 const DEFAULT_PLAYER_DATA: PlayerData = {
   money: 0,
   zombieKills: {},
@@ -390,20 +314,6 @@ interface ChallengeRunState {
   usedPlants: Set<BasePlantTypeKey>;
 }
 
-const LEVEL_CATEGORIES: Array<{ key: LevelCategory; name: string; description: string }> = [
-  { key: "day", name: "Day", description: "Bright lawns and the beginning of the adventure." },
-  { key: "night", name: "Night", description: "A quiet lawn with surprises waiting in the dark." },
-  { key: "pool", name: "Pool", description: "Water changes the shape of the battle." },
-  { key: "fog", name: "Fog", description: "Keep your eyes open through the mist." },
-  { key: "roof", name: "Roof", description: "A rooftop battlefield with a different rhythm." },
-  { key: "mini-game", name: "Mini-game", description: "Short challenges with their own rules." },
-];
-const CATEGORY_BACKGROUND_IMAGES: Partial<Record<LevelCategory, string>> = {
-  day: "/other/bg-day.webp",
-  night: "/other/bg-night.webp",
-  pool: "/other/bg-pool.webp",
-};
-
 interface PlayerData {
   money: number;
   zombieKills: Record<string, number>;
@@ -418,8 +328,6 @@ interface PlayerData {
   language: Language;
   musicVolume: number;
 }
-
-type Difficulty = "easy" | "normal" | "hard" | "impossible";
 
 const DIFFICULTIES: Array<{ key: Difficulty; label: string; color: string }> = [
   { key: "easy", label: "Easy", color: "#58b947" },
@@ -440,16 +348,8 @@ const DIFFICULTY_SETTINGS: Record<Difficulty, {
   hard: { damageTakenMultiplier: 0.8, moveDurationMultiplier: 1, damageDealtMultiplier: 1, interWaveDelayMultiplier: 1, interWaveDelayAdjustmentMs: -2000 },
   impossible: { damageTakenMultiplier: 0.5, moveDurationMultiplier: 0.8, damageDealtMultiplier: 1.5, interWaveDelayMultiplier: 1, interWaveDelayAdjustmentMs: -4000 },
 };
-const TROPHY_IMAGES: Record<Difficulty, string> = {
-  easy: "/other/trophy-easy.webp",
-  normal: "/other/trophy-normal.webp",
-  hard: "/other/trophy-hard.webp",
-  impossible: "/other/trophy-impossible.webp",
-};
 const isDifficulty = (value: unknown): value is Difficulty =>
   DIFFICULTIES.some(({ key }) => key === value);
-const getTrophyImage = (difficulty: Difficulty | undefined) =>
-  difficulty ? TROPHY_IMAGES[difficulty] : null;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1982,27 +1882,6 @@ export default function GameScreen() {
       (plant) => (PLANT_SPECS[plant.type].triggerExplosion || plant.type === "cherryBomb" || plant.type === "sunBomb")
         && plant.cherryBombExplodesAt && now >= plant.cherryBombExplodesAt,
     );
-    const getZombieImage = (zombieType: string) => zombieType === "imp" ? "/zombie/imp.webp" : zombieType === "gargantuar" ? "/zombie/gargantuar.webp" : "/zombie/zombie.webp";
-    const getZombieArmorImage = (zombieType: string, armor: number, armorBrokenAt?: number, now = Date.now()) => {
-      const armorSpec = zombieType === "cone"
-        ? { max: 360, stage: 120, damaged: "/zombie/cone-damaged.webp", heavilyDamaged: "/zombie/cone-heavely-damaged.webp" }
-        : zombieType === "bucket"
-          ? { max: 1000, stage: 350, damaged: "/zombie/bucket-damaged.webp", heavilyDamaged: "/zombie/bucket-heavely-damaged.webp" }
-          : null;
-      if (!armorSpec || (armor <= 0 && (!armorBrokenAt || now - armorBrokenAt >= 2000))) return null;
-      if (armor <= armorSpec.stage || armorBrokenAt) return armorSpec.heavilyDamaged;
-      if (armor <= armorSpec.max - armorSpec.stage) return armorSpec.damaged;
-      return zombieType === "cone" ? "/zombie/cone.webp" : "/zombie/bucket.webp";
-    };
-    const getZombieLabel = (zombieType: string) => zombieType === "basic"
-      ? "Basic zombie"
-      : zombieType === "imp"
-        ? "Imp"
-        : zombieType === "cone"
-          ? "Conehead zombie"
-          : zombieType === "bucket"
-            ? "Buckethead zombie"
-            : "Gargantuar";
     const applyZombieDamage = (
       zombie: ZombieInstance,
       damage: number,
@@ -3059,6 +2938,11 @@ export default function GameScreen() {
     return trophies.filter(isDifficulty).reduce<Difficulty>((lowest, difficulty) =>
       DIFFICULTY_RANK[difficulty] < DIFFICULTY_RANK[lowest] ? difficulty : lowest, "impossible");
   };
+  const categoryTrophies = LEVEL_CATEGORIES.reduce<Partial<Record<LevelCategory, Difficulty>>>((trophies, category) => {
+    const trophy = getCategoryTrophy(category.key);
+    if (trophy) trophies[category.key] = trophy;
+    return trophies;
+  }, {});
   const selectedDifficultyIndex = DIFFICULTIES.findIndex(({ key }) => key === playerData.difficulty);
   const selectedDifficulty = DIFFICULTIES[selectedDifficultyIndex];
   const requiredLoadoutPlants = currentLevel?.challenges
@@ -3133,25 +3017,22 @@ export default function GameScreen() {
         <h1 className="text-4xl font-bold tracking-tight text-lime-300">{title}</h1>
 
         {phase === "menu" && (
-          <div className="main-menu">
-            <div className="menu-sunburst" aria-hidden="true"><img src="/other/sun.webp" alt="" /></div>
-            <p className="menu-kicker">{t("Welcome to the lawn")}</p>
-            <h2>{t("Choose your defense")}</h2>
-            <p className="menu-copy">{t("Plant wisely, collect sun, and stop the zombie waves before they reach the house.")}</p>
-            <div className="mb-6 flex items-center justify-center gap-5 text-lg font-semibold text-amber-200">
-              <span>{t("Money: ${money}", { money: playerData.money })}</span>
-              <span>{t("Seed slots: {count}", { count: playerData.seedBankSize })}</span>
-            </div>
-            <div className="menu-actions">
-              <button type="button" onClick={() => setPhase("category-select")} className="menu-primary">{t("Start Game")} <span>→</span></button>
-              <button type="button" onClick={() => setPhase("shop")} className="menu-secondary">{t("Shop")} <span>◆</span></button>
-              <button type="button" onClick={() => openAlmanac("menu")} className="menu-secondary">{t("Open Almanac")} <span className="almanac-menu-icon"><img src="/other/almanac.webp" alt="" /></span></button>
-              <button type="button" onClick={() => setPhase("language-settings")} className="menu-secondary">{t("Language")} <span>文</span></button>
-              <button type="button" onClick={() => setShowMenuSettings(true)} className="menu-secondary">{t("Settings")} <span>⚙</span></button>
-              <button type="button" disabled={!playerDataLoaded} onClick={() => { setPlayerDataTransferMessage(""); setShowPlayerDataTransfer(true); }} className="menu-secondary disabled:cursor-not-allowed disabled:opacity-50">{t("Player Data")} <span>⇅</span></button>
-              <button type="button" onClick={() => setPhase("credits")} className="menu-secondary">{t("Credits")} <span>✦</span></button>
-            </div>
-          </div>
+          <MainMenu
+            money={playerData.money}
+            seedBankSize={playerData.seedBankSize}
+            playerDataLoaded={playerDataLoaded}
+            t={t}
+            onStartGame={() => setPhase("category-select")}
+            onOpenShop={() => setPhase("shop")}
+            onOpenAlmanac={() => openAlmanac("menu")}
+            onOpenLanguage={() => setPhase("language-settings")}
+            onOpenSettings={() => setShowMenuSettings(true)}
+            onOpenPlayerData={() => {
+              setPlayerDataTransferMessage("");
+              setShowPlayerDataTransfer(true);
+            }}
+            onOpenCredits={() => setPhase("credits")}
+          />
         )}
 
         {phase === "language-settings" && (
@@ -3200,81 +3081,35 @@ export default function GameScreen() {
         )}
 
         {phase === "category-select" && (
-          <div className="level-select-screen category-select-screen">
-            <div className="screen-heading"><div><p className="menu-kicker">{t("Choose your chapter")}</p><h2>{t("Select a Category")}</h2><p>{t("Every category brings a different kind of lawn.")}</p></div><button type="button" onClick={() => setPhase("menu")} className="text-button">{t("Back to menu")}</button></div>
-            <div className="category-card-grid">
-              {LEVEL_CATEGORIES.map((category) => {
-                const categoryLevels = LEVELS.filter((level) => level.category === category.key);
-                const isCompleted = categoryLevels.length > 0 && categoryLevels.every((level) => playerData.completedLevels.includes(level.id));
-                const categoryTrophy = getCategoryTrophy(category.key);
-                const categoryBackground = CATEGORY_BACKGROUND_IMAGES[category.key];
-                return (
-                  <button
-                    key={category.key}
-                    type="button"
-                    onClick={() => { setSelectedLevelCategory(category.key); setPhase("level-select"); }}
-                    className={`category-card ${isCompleted ? "completed" : ""}`}
-                    style={categoryBackground ? {
-                      backgroundImage: `linear-gradient(rgb(0 0 0 / 48%), rgb(0 0 0 / 58%)), url("${categoryBackground}")`,
-                      backgroundPosition: "center",
-                      backgroundSize: "cover",
-                    } : undefined}
-                  >
-                    {isCompleted && <span className="level-completed-ribbon">{t("Completed")}</span>}
-                    <span className="category-card-number">{categoryLevels.length || "-"}</span>
-                    <span className="category-card-content"><strong>{t(category.name)}</strong><small>{t(category.description)}</small><em>{categoryLevels.length ? `${categoryLevels.length} ${t(categoryLevels.length === 1 ? "level" : "levels")}` : t("Coming soon")}</em></span>
-                    <span className="category-card-trailing">
-                      {categoryTrophy && <img className="difficulty-trophy category-difficulty-trophy" src={TROPHY_IMAGES[categoryTrophy]} alt={`${categoryTrophy} category trophy`} />}
-                      <span className="category-card-arrow">→</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <CategorySelectScreen
+            categories={LEVEL_CATEGORIES}
+            levels={LEVELS}
+            completedLevels={playerData.completedLevels}
+            categoryTrophies={categoryTrophies}
+            t={t}
+            onSelectCategory={(category) => {
+              setSelectedLevelCategory(category);
+              setPhase("level-select");
+            }}
+            onBack={() => setPhase("menu")}
+          />
         )}
 
         {phase === "level-select" && (
-          <div className="level-select-screen">
-            <div className="screen-heading"><div><p className="menu-kicker">{t(LEVEL_CATEGORIES.find((category) => category.key === selectedLevelCategory)?.name || "Day")} {t("category")}</p><h2>{t("Select a Level")}</h2><p>{t("Each lawn brings a different layout and wave pattern.")}</p></div><button type="button" onClick={() => setPhase("category-select")} className="text-button">{t("Back")}</button></div>
-            <section className={`difficulty-selector difficulty-${playerData.difficulty}`} aria-labelledby="difficulty-title" style={{ "--difficulty-color": selectedDifficulty.color } as CSSProperties}>
-              <div className="difficulty-selector-heading">
-                <div><h3 id="difficulty-title">{t("Difficulty")}</h3><p>{t("Changes apply to your next level.")}</p></div>
-                <output className={`difficulty-current difficulty-current-${playerData.difficulty}`} htmlFor="difficulty-slider">{t(selectedDifficulty.label)}</output>
-              </div>
-              <input
-                id="difficulty-slider"
-                type="range"
-                min="0"
-                max={DIFFICULTIES.length - 1}
-                step="1"
-                value={selectedDifficultyIndex}
-                aria-label={t("Difficulty")}
-                aria-valuetext={t(selectedDifficulty.label)}
-                onChange={(event) => selectDifficulty(DIFFICULTIES[Number(event.currentTarget.value)].key)}
-              />
-              <div className="difficulty-ticks" aria-hidden="true">
-                {DIFFICULTIES.map((difficulty) => <span key={difficulty.key} className={`difficulty-tick difficulty-tick-${difficulty.key} ${difficulty.key === playerData.difficulty ? "selected" : ""}`}>{t(difficulty.label)}</span>)}
-              </div>
-            </section>
-            <div className="level-card-grid">
-              {LEVELS.filter((level) => level.category === selectedLevelCategory).map((level) => (
-                <div key={level.id} className={`level-card ${level.unlockAfterLevelId !== undefined && !playerData.completedLevels.includes(level.unlockAfterLevelId) ? "locked" : ""}`}>
-                  {playerData.completedLevels.includes(level.id) && <span className="level-completed-ribbon">{t("Completed")}</span>}
-                  <div className="level-card-content">
-                    <div>
-                      <h2 className="text-2xl font-semibold text-white">{t(level.title)}</h2>
-                      <p>{t(level.unlockAfterLevelId !== undefined && !playerData.completedLevels.includes(level.unlockAfterLevelId) ? "Complete the previous level to unlock this lawn." : level.description)}</p>
-                    </div>
-                    <div className="level-card-actions">
-                      <button type="button" onClick={() => startLevel(level.id)} disabled={level.unlockAfterLevelId !== undefined && !playerData.completedLevels.includes(level.unlockAfterLevelId)} className="menu-primary disabled:cursor-not-allowed disabled:opacity-50">{t(level.unlockAfterLevelId !== undefined && !playerData.completedLevels.includes(level.unlockAfterLevelId) ? "Locked" : "Play Level")} <span>{level.unlockAfterLevelId !== undefined && !playerData.completedLevels.includes(level.unlockAfterLevelId) ? "●" : "→"}</span></button>
-                      {getTrophyImage(playerData.levelTrophies[level.id]) && <img className="difficulty-trophy level-difficulty-trophy" src={getTrophyImage(playerData.levelTrophies[level.id])!} alt={`${playerData.levelTrophies[level.id]} difficulty trophy`} />}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <LevelSelectScreen
+            categoryName={LEVEL_CATEGORIES.find((category) => category.key === selectedLevelCategory)?.name || "Day"}
+            levels={LEVELS.filter((level) => level.category === selectedLevelCategory)}
+            completedLevels={playerData.completedLevels}
+            levelTrophies={playerData.levelTrophies}
+            difficulty={playerData.difficulty}
+            difficulties={DIFFICULTIES}
+            selectedDifficultyIndex={selectedDifficultyIndex}
+            selectedDifficulty={selectedDifficulty}
+            t={t}
+            onDifficultyChange={selectDifficulty}
+            onStartLevel={startLevel}
+            onBack={() => setPhase("category-select")}
+          />
         )}
 
         {phase === "shop" && (
@@ -3297,73 +3132,19 @@ export default function GameScreen() {
         )}
 
         {phase === "almanac" && (
-          <div className="almanac-screen">
-            <div className="screen-heading"><div><p className="menu-kicker">{t("Know your tools")}</p><h2>{t("Almanac")}</h2><p>{t("Everything discovered on the lawn, in one place.")}</p></div><button type="button" onClick={() => { setPhase(almanacReturnPhase); if (almanacReturnPhase === "menu") setIsPaused(false); }} className="text-button">{t(almanacReturnPhase === "playing" ? "Back to pause menu" : "Back to main menu")}</button></div>
-            <div className="almanac-tabs" role="tablist" aria-label={t("Almanac categories")}>
-              {(["plants", "zombies", "tiles", "statistics"] as AlmanacCategory[]).map((category) => <button key={category} type="button" role="tab" aria-selected={almanacCategory === category} onClick={() => setAlmanacCategory(category)} className={almanacCategory === category ? "active" : ""}>{t(category)}</button>)}
-            </div>
-            <div className="almanac-grid">
-              {almanacCategory === "plants" && !almanacPlantKey && BASE_PLANT_TYPES
-                .filter((plantKey) => playerData.unlockedPlants.includes(plantKey))
-                .map((plantKey) => {
-                  const spec = PLANT_SPECS[plantKey];
-                  const hasUnlockedFusions = Object.values(PLANT_SPECS).some((fusion) =>
-                    fusion.fusionOf?.includes(plantKey)
-                    && fusion.fusionOf.every((ingredient) => playerData.unlockedPlants.includes(ingredient)));
-                  return <article key={spec.key} className="almanac-card"><div className="almanac-art plant-art"><img src={getPlantImage(spec.key)} alt="" /></div><div><p className="almanac-type">{t("Plant")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><dl><div><dt>{t("Cost")}</dt><dd>{spec.cost} {t("sun")}</dd></div><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div><div><dt>{t("Recharge")}</dt><dd>{spec.rechargeMs / 1000}s</dd></div>{spec.damage && <div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div>}</dl>{hasUnlockedFusions && <button type="button" className="almanac-fusion-button" onClick={() => setAlmanacPlantKey(plantKey)}>{t("View fusions")}</button>}</div></article>;
-                })}
-              {almanacCategory === "plants" && almanacPlantKey && <>
-                <div className="almanac-fusion-heading"><button type="button" className="text-button" onClick={() => setAlmanacPlantKey(null)}>{t("Back to plants")}</button><div><p className="almanac-type">{t("Fusions")}</p><h3>{t(PLANT_SPECS[almanacPlantKey].name)} {t("combinations")}</h3></div></div>
-                {Object.values(PLANT_SPECS).filter((spec) =>
-                  spec.fusionOf?.includes(almanacPlantKey)
-                  && spec.fusionOf.every((ingredient) => playerData.unlockedPlants.includes(ingredient)))
-                  .map((spec) => <article key={spec.key} className="almanac-card"><div className="almanac-art plant-art"><img src={getPlantImage(spec.key)} alt="" /></div><div><p className="almanac-type">{t("Fusion plant")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><p className="almanac-recipe">{t("Requires {partners}", { partners: spec.fusionOf?.map((key) => t(PLANT_SPECS[key].name)).join(" + ") || "" })}</p><dl><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div>{spec.damage !== undefined && <div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div>}{spec.shootMs && <div><dt>{t("Attack interval")}</dt><dd>{Math.round(spec.shootMs * (spec.fireRateMultiplier || 1) / 100) / 10}s</dd></div>}{spec.generateAmount && <div><dt>{t("Sun per burst")}</dt><dd>{spec.generateAmount}</dd></div>}{spec.generateMs && <div><dt>{t("Sun interval")}</dt><dd>{spec.generateMs / 1000}s</dd></div>}{spec.hypnotizeChance && <div><dt>{t("Hypnotize chance")}</dt><dd>{spec.hypnotizeChance * 100}%</dd></div>}{spec.freezeDurationMs && <div><dt>{t("Freeze duration")}</dt><dd>{spec.freezeDurationMs / 1000}s</dd></div>}</dl></div></article>)}
-              </>}
-              {almanacCategory === "zombies" && Object.values(ZOMBIE_SPECS)
-                .filter((spec) => (playerData.zombieKills[spec.key] || 0) > 0)
-                .map((spec) => {
-                  const armorImage = getZombieArmorPreviewImage(spec.key);
-                  return <article key={spec.key} className="almanac-card"><div className="almanac-art zombie-art relative"><img src={getZombieImage(spec.key)} alt="" />{armorImage && <img src={armorImage} alt="" className={`absolute object-contain ${spec.key === "screenDoorZombie" ? "zombie-screen-door-preview" : spec.key === "footballZombie" ? "football-helmet-preview" : "zombie-helmet-preview"}`} />}</div><div><p className="almanac-type">{t("Zombie")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><dl><div><dt>{t("Defeated")}</dt><dd>{playerData.zombieKills[spec.key]}</dd></div><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div><div><dt>{t("Speed")}</dt><dd>{Math.round(spec.moveMs / 100) / 10}s / {t("tile")}</dd></div><div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div><div><dt>{t("Attack")}</dt><dd>{spec.attackMs / 1000}s</dd></div><div><dt>{t("Armor")}</dt><dd>{spec.armor}</dd></div></dl></div></article>;
-                })}
-              {almanacCategory === "zombies" && !Object.values(ZOMBIE_SPECS).some((spec) => (playerData.zombieKills[spec.key] || 0) > 0) && <p className="almanac-empty">{t("No zombies defeated yet.")}</p>}
-              {almanacCategory === "tiles" && Object.values(TILE_DEFINITIONS).map((tile) => (
-                <article key={tile.key} className="almanac-card tile-card">
-                  <div
-                    className={`almanac-tile-swatch ${tile.layer}`}
-                    style={{ backgroundImage: `url("${tile.layer === "terrain" ? tile.image : "/other/tile-dark.webp"}")` }}
-                  >
-                    {tile.layer === "object" && tile.objectImage && <img src={tile.objectImage} alt="" />}
-                  </div>
-                  <div>
-                    <p className="almanac-type">{t("Tile")}</p>
-                    <h3>{t(({
-                      normal: "Lawn",
-                      normalDark: "Dark lawn",
-                      obstructed: "Obstructed",
-                      water: "Water",
-                      waterUp: "Water (upper edge)",
-                      waterDown: "Water (lower edge)",
-                      sunflowerStatue: "Sunflower statue",
-                      sunShroomStatue: "Sun-shroom statue",
-                      grave: "Gravestone",
-                      crater: "Crater",
-                    } as Record<string, string>)[tile.key] || tile.key)}</h3>
-                    <p>{t(tile.description)}</p>
-                    <dl>
-                      <div><dt>{t("Plantable")}</dt><dd>{t(tile.canPlant ? "Yes" : "No")}</dd></div>
-                      <div><dt>{t("Label")}</dt><dd>{t(tile.label || "None")}</dd></div>
-                    </dl>
-                  </div>
-                </article>
-              ))}
-              {almanacCategory === "statistics" && PLAYER_STATISTIC_LABELS.map(({ key, label }) => (
-                <article key={key} className="almanac-card almanac-statistic-card">
-                  <div><p className="almanac-type">{t("Lifetime statistics")}</p><h3>{t(label)}</h3></div>
-                  <strong>{playerData.statistics[key].toLocaleString(playerData.language === "fr" ? "fr-FR" : "en-US")}</strong>
-                </article>
-              ))}
-            </div>
-          </div>
+          <AlmanacScreen
+            playerData={playerData}
+            category={almanacCategory}
+            plantKey={almanacPlantKey}
+            t={t}
+            onCategoryChange={setAlmanacCategory}
+            onPlantChange={setAlmanacPlantKey}
+            onClose={() => {
+              setPhase(almanacReturnPhase);
+              if (almanacReturnPhase === "menu") setIsPaused(false);
+            }}
+            returnPhase={almanacReturnPhase}
+          />
         )}
 
         {phase === "loadout" && currentLevel && (
@@ -3491,7 +3272,7 @@ export default function GameScreen() {
 
             <div className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-900/90 p-4 shadow-xl">
               <div
-                className={`relative grid gap-1 bg-slate-950 p-1 sm:p-2 ${shovelSelected ? "shovel-cursor" : gloveSelected ? "glove-cursor" : ""}`}
+                className={`relative grid gap-0 bg-slate-950 p-1 sm:p-2 ${shovelSelected ? "shovel-cursor" : gloveSelected ? "glove-cursor" : ""}`}
                 onPointerMove={(event) => setToolCursorPosition({ x: event.clientX, y: event.clientY })}
                 onPointerUp={handleGloveBoardPointerUp}
                 onPointerLeave={() => setToolCursorPosition(null)}
@@ -3652,8 +3433,6 @@ export default function GameScreen() {
                 {bowlingNuts.map((nut) => {
                   const xRatio = nut.x / gridCols;
                   const yRatio = nut.y / gridRows;
-                  const xGapCorrection = Math.floor(nut.x) * 4 - xRatio * (gridCols - 1) * 4;
-                  const yGapCorrection = Math.floor(nut.y) * 4 - yRatio * (gridRows - 1) * 4;
                   return <img
                     key={nut.id}
                     src={getPlantImage(nut.type)}
@@ -3661,8 +3440,8 @@ export default function GameScreen() {
                     aria-hidden="true"
                     className="bowling-nut absolute z-20 h-14 w-14 object-contain"
                     style={{
-                      left: `calc(${xRatio * 100}% ${xGapCorrection < 0 ? "-" : "+"} ${Math.abs(xGapCorrection)}px)`,
-                      top: `calc(${yRatio * 100}% ${yGapCorrection < 0 ? "-" : "+"} ${Math.abs(yGapCorrection)}px)`,
+                      left: `${xRatio * 100}%`,
+                      top: `${yRatio * 100}%`,
                       transition: `left ${GAME_TICK_MS}ms linear, top ${GAME_TICK_MS}ms linear`,
                     }}
                   />;
@@ -3760,7 +3539,7 @@ export default function GameScreen() {
                 )}
 
                 <div
-                  className="pointer-events-none absolute inset-1 z-20 grid gap-1 overflow-visible sm:inset-2"
+                  className="pointer-events-none absolute inset-1 z-20 grid gap-0 overflow-visible sm:inset-2"
                   aria-hidden="true"
                   style={{
                     gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
@@ -3774,8 +3553,6 @@ export default function GameScreen() {
                     const visualY = projectile.visualY ?? projectile.row + PLANT_PROJECTILE_Y_OFFSET;
                     const xRatio = projectile.x / gridCols;
                     const yRatio = visualY / gridRows;
-                    const xGapCorrection = Math.floor(projectile.x) * 4 - xRatio * (gridCols - 1) * 4;
-                    const yGapCorrection = Math.floor(visualY) * 4 - yRatio * (gridRows - 1) * 4;
                     return (
                       <img
                         key={projectile.id}
@@ -3783,8 +3560,8 @@ export default function GameScreen() {
                         alt=""
                         className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 object-contain"
                         style={{
-                          left: `calc(${xRatio * 100}% ${xGapCorrection < 0 ? "-" : "+"} ${Math.abs(xGapCorrection)}px)`,
-                          top: `calc(${yRatio * 100}% ${yGapCorrection < 0 ? "-" : "+"} ${Math.abs(yGapCorrection)}px)`,
+                          left: `${xRatio * 100}%`,
+                          top: `${yRatio * 100}%`,
                           filter: projectile.visualFilter,
                           transition: `left ${GAME_TICK_MS}ms linear, top ${GAME_TICK_MS}ms linear`,
                         }}

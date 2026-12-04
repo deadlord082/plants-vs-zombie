@@ -2,7 +2,7 @@ export type Language = "en" | "fr";
 
 const frenchTranslations: Record<string, string> = {
   "Plants vs. Zombies": "Plantes contre Zombies",
-  "Welcome to the lawn": "Bienvenue sur la pelouse",
+  "Welcome to the lawn": "Bienvenue sur Veteryoshi Vs Zombies",
   "Choose your defense": "Choisissez votre défense",
   "Plant wisely, collect sun, and stop the zombie waves before they reach the house.": "Plantez judicieusement, récoltez des soleils et arrêtez les vagues de zombies avant qu'ils n'atteignent la maison.",
   "Money: ${money}": "Argent : ${money}",

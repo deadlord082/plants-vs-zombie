@@ -16,6 +16,8 @@ modifs le menu principal
 
 fusion à regarder sur le wiki de pvz fusion : comet-shroom, cherry pop
 
+rajouter une animation de game over.
+
 rajouter des sonds / musiques.
 rajouter des tiles / les utiliser dans les nouveaux niveaux
 rajouter des animations sur les zombie (morts, manger, déplacer).

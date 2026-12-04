@@ -2,6 +2,7 @@ export type BasePlantTypeKey = "sunflower" | "peaShooter" | "wallNut" | "chomper
 export type FusionPlantTypeKey = "peanut" | "sunNut" | "tallNut" | "chompNut" | "explodeONut" | "twinSunflower" | "sunBomb" | "sunChomper" | "sunshooter" | "repeater" | "chompShooter" | "cherryBomber" | "cherryChomper" | "frozenCherry" | "snowPeashooter" | "frostNut" | "sunShroom" | "nibbleShroom" | "peaShroom" | "miniNutShroom" | "miniIceShroom" | "miniHypnoShroom" | "brightShroom" | "gluttonShroom" | "triggerShroom" | "rushShroom" | "fumeNut" | "frostShroom" | "perfumeShroom" | "gloomShroom" | "hypnoChomper" | "hypnoNut" | "hypnoPea" | "cryonicShroom" | "catalystShroom" | "empressShroom" | "iceChomper" | "chomperMaw" | "iceShroom" | "doomflower" | "doomPeaShooter" | "doomChomper" | "doomNut" | "blackCherryBomb" | "apocalypseShroom" | "miniDoomShroom" | "falloutShroom" | "curseShroom";
 export type PlantTypeKey = BasePlantTypeKey | FusionPlantTypeKey;
 export type LevelCategory = "day" | "night" | "pool" | "fog" | "roof" | "mini-game";
+export type Difficulty = "easy" | "normal" | "hard" | "impossible";
 export type LevelMode = "standard" | "prepare-defense" | "conveyor" | "wall-nut-bowling";
 export type GamePhase = "menu" | "category-select" | "level-select" | "shop" | "almanac" | "credits" | "language-settings" | "loadout" | "playing" | "complete";
 export type LevelChallenge =
@@ -11,6 +12,19 @@ export type LevelChallenge =
   | { type: "maxPlantsOnLawn"; amount: number }
   | { type: "usePlant"; plants: BasePlantTypeKey[] }
   | { type: "killZombiesWithin"; count: number; seconds: number };
+
+export interface PlayerStatistics {
+  plantsPlanted: number;
+  plantsDug: number;
+  plantsMoved: number;
+  plantsDied: number;
+  damageDealt: number;
+  damageTaken: number;
+  sunCollected: number;
+  sunProduced: number;
+  sunSpent: number;
+  zombiesDefeated: number;
+}
 import type { TerrainTileType, TileObjectType } from "./tiles";
 
 export interface TileObjectPlacement {
