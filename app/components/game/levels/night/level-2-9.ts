@@ -6,11 +6,11 @@ export const LEVEL_2_9: LevelDefinition = {
   unlockAfterLevelId: 208,
   initialSun: 150,
   title: "Relentless Night",
-  description: "",
+  description: "A long, relentless night tests your sun economy against increasingly varied zombie waves.",
   initialDelayMs: 20000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   challenges: [

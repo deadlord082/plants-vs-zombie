@@ -7,7 +7,7 @@ import type { ConveyorConfig, LevelCategory, LevelChallenge, LevelMode, LevelRew
 
 export interface ZombieSpawn {
   type: "basic" | "imp" | "cone" | "bucket" | "footballZombie" | "chickenJockeyZombie" | "screenDoorZombie"
-    | "gargantuar" | "wallNutZombie" | "peashooterZombie" | "horseman" | "undyingWraith" | "poleVaulting";
+    | "gargantuar" | "elephant" | "wallNutZombie" | "peashooterZombie" | "horseman" | "undyingWraith" | "poleVaulting";
   count: number;
 }
 

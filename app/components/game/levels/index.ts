@@ -37,6 +37,16 @@ import { LEVEL_all_graves_1 } from "./minigame/level-all-graves-1";
 import { LEVEL_all_graves_2 } from "./minigame/level-all-graves-2";
 import { LEVEL_all_graves_3 } from "./minigame/level-all-graves-3";
 import { LEVEL_all_graves_4 } from "./minigame/level-all-graves-4";
+import { LEVEL_2_11 } from "./night/level-2-11";
+import { LEVEL_2_12 } from "./night/level-2-12";
+import { LEVEL_2_13 } from "./night/level-2-13";
+import { LEVEL_2_14 } from "./night/level-2-14";
+import { LEVEL_2_15 } from "./night/level-2-15";
+import { LEVEL_2_16 } from "./night/level-2-16";
+import { LEVEL_2_17 } from "./night/level-2-17";
+import { LEVEL_2_18 } from "./night/level-2-18";
+import { LEVEL_2_19 } from "./night/level-2-19";
+import { LEVEL_2_20 } from "./night/level-2-20";
 
 // Compile all level definitions
 const COMPILED_LEVELS = [
@@ -71,6 +81,16 @@ const COMPILED_LEVELS = [
   LEVEL_2_8,
   LEVEL_2_9,
   LEVEL_2_10,
+  LEVEL_2_11,
+  LEVEL_2_12,
+  LEVEL_2_13,
+  LEVEL_2_14,
+  LEVEL_2_15,
+  LEVEL_2_16,
+  LEVEL_2_17,
+  LEVEL_2_18,
+  LEVEL_2_19,
+  LEVEL_2_20,
   LEVEL_12Lanes_day,
   LEVEL_all_graves_1,
   LEVEL_all_graves_2,

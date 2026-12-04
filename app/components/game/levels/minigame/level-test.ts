@@ -18,7 +18,7 @@ export const LEVEL_test: LevelDefinition = {
   initialDelayMs: 5000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   initialSun: 5000,
   skySunIntervalMs: 1000,
   backgroundImage: "/other/bg-day.webp",
@@ -42,7 +42,7 @@ export const LEVEL_test: LevelDefinition = {
   ],
   // Each wave batch spawns together; boss waves use the boss spawn timing.
   waves: [
-    { zombies: [{ type: "footballZombie", count: 1 }] },
+    { zombies: [{ type: "elephant", count: 1 }] },
     // { zombies: [{ type: "chickenJockeyZombie", count: 1 }] },
     { zombies: [{ type: "screenDoorZombie", count: 1 }] },
     // { zombies: [{ type: "undyingWraith", count: 1 }] },

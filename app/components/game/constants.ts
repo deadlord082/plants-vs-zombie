@@ -22,7 +22,7 @@ export const ICEBERG_LETTUCE_FUSE_MS = 1000;
 export const PROJECTILE_SPEED_PER_TICK = 0.8;
 export const GAME_TICK_MS = 200;
 
-export const BASE_PLANT_TYPES: BasePlantTypeKey[] = ["sunflower", "peaShooter", "wallNut", "chomper", "cherryBomb", "icebergLettuce", "puffShroom", "fumeShroom", "hypnoShroom", "graveBuster"];
+export const BASE_PLANT_TYPES: BasePlantTypeKey[] = ["sunflower", "peaShooter", "wallNut", "chomper", "cherryBomb", "icebergLettuce", "puffShroom", "fumeShroom", "hypnoShroom", "graveBuster", "doomShroom"];
 
 export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   sunflower: {
@@ -72,6 +72,10 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     rechargeMs: 20000,
     summary: "Explodes after 2 seconds, dealing 1,000 damage to every zombie in a 3x3 area.",
     damage: 1000,
+    triggerExplosion: true,
+    fuseOnPlant: true,
+    explosionDamage: 1000,
+    explosionRadius: 1,
   },
   icebergLettuce: {
     key: "icebergLettuce",
@@ -105,6 +109,70 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     summary: "Consumes a statue or gravestone over five seconds. It can only be planted on an obstacle.",
     plantImage: "/plants/grave-buster.webp",
   },
+  doomShroom: {
+    key: "doomShroom", name: "Doom-shroom", hp: 300, cost: 250, rechargeMs: 30000,
+    summary: "Explodes after 2 seconds, dealing 1,000 damage in a 5x5 area and leaving a permanent crater.",
+    triggerExplosion: true, fuseOnPlant: true, explosionDamage: 1000, explosionRadius: 2, explosionLeavesCrater: true,
+  },
+  doomflower: {
+    key: "doomflower", name: "Doomflower", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "A Doom-shroom fused with a Sunflower. It has no special abilities.",
+    plantImage: "/plants/doomflower.webp", fusionOf: ["sunflower", "doomShroom"],
+  },
+  doomPeaShooter: {
+    key: "doomPeaShooter", name: "Doom Pea Shooter", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "A Pea Shooter fused with a Doom-shroom. Its peas deal 100 damage.",
+    damage: 100, projectileDamage: 100, shootMs: PEASHOOTER_SHOOT_MS,
+    plantImage: "/plants/doom-pea.webp", fusionOf: ["peaShooter", "doomShroom"],
+  },
+  doomChomper: {
+    key: "doomChomper", name: "Doom Chomper", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "After eating a zombie, it creates a 500-damage Doom-shroom blast in the tile ahead and leaves a crater.",
+    damage: 40, shootMs: PEASHOOTER_SHOOT_MS, eatExplosionDamage: 500, eatExplosionRadius: 2,
+    eatExplosionOffsetX: 1, eatExplosionLeavesCrater: true, plantImage: "/plants/doom-chomper.webp",
+    fusionOf: ["chomper", "doomShroom"],
+  },
+  doomNut: {
+    key: "doomNut", name: "Doom-nut", hp: 4000, cost: 0, rechargeMs: 0,
+    summary: "Each damage stage triggers a 1,000-damage Doom-shroom blast. Its final blast leaves a permanent crater.",
+    explosionOnDamageStage: true, explosionDamage: 1000, explosionRadius: 2,
+    deathExplosionDamage: 1000, deathExplosionRadius: 2, deathExplosionLeavesCrater: true,
+    plantImage: "/plants/doom-nut.webp", fusionOf: ["wallNut", "doomShroom"],
+  },
+  blackCherryBomb: {
+    key: "blackCherryBomb", name: "Black Cherry Bomb", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "Explodes after 2 seconds, dealing 2,500 damage in a 5x5 area and leaving a permanent crater.",
+    damage: 2500, triggerExplosion: true, fuseOnPlant: true, explosionDamage: 2500, explosionRadius: 2,
+    explosionLeavesCrater: true, plantImage: "/plants/black-cherry-bomb.webp",
+    fusionOf: ["cherryBomb", "doomShroom"],
+  },
+  apocalypseShroom: {
+    key: "apocalypseShroom", name: "Apocalypse-shroom", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "Deals 1,000 damage in a 5x5 area, leaves a crater, freezes all zombies for 15 seconds, and delays the next wave by 10 seconds.",
+    triggerExplosion: true, fuseOnPlant: true, explosionDamage: 1000, explosionRadius: 2, explosionLeavesCrater: true,
+    freezeDurationMs: 15000, freezeAllZombies: true, waveDelayMs: 10000,
+    plantImage: "/plants/apocalypse-shroom.webp", fusionOf: ["icebergLettuce", "doomShroom"],
+  },
+  miniDoomShroom: {
+    key: "miniDoomShroom", name: "Mini Doom-shroom", hp: 80, cost: 0, rechargeMs: 0,
+    summary: "A small Doom-shroom that does not shoot. When eaten, it deals 500 damage only to the attacking zombie.",
+    deathExplosionDamage: 500, deathExplosionRadius: 0, deathExplosionTargetOnly: true,
+    puffStack: true, plantImage: "/plants/mini-doom-shroom.webp", fusionOf: ["puffShroom", "doomShroom"],
+  },
+  falloutShroom: {
+    key: "falloutShroom", name: "Fallout-shroom", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "A slow-firing Fume-shroom that sends black spores through five tiles, dealing 200 damage.",
+    damage: 200, shootMs: 4000, fumeAttack: true, fumeAttackRange: 5, animationDurationMs: 700,
+    fumeSporeImage: "/plants/spore.webp", fumeSporeFilter: "brightness(0.12) grayscale(1)",
+    plantImage: "/plants/fallout-shroom.webp", fusionOf: ["fumeShroom", "doomShroom"],
+  },
+  curseShroom: {
+    key: "curseShroom", name: "Curse-shroom", hp: 300, cost: 0, rechargeMs: 0,
+    summary: "Hypnotizes a zombie that bites it, then creates a 1,000-damage Doom-shroom blast and crater.",
+    hypnotizeOnBite: true, hypnotizeExplosionDamage: 1000, hypnotizeExplosionRadius: 2,
+    hypnotizeExplosionLeavesCrater: true, plantImage: "/plants/curse-shroom.webp",
+    fusionOf: ["hypnoShroom", "doomShroom"],
+  },
   peanut: {
     key: "peanut",
     name: "Peanut",
@@ -114,7 +182,7 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     summary: "A Wall-nut fused with a Pea Shooter. It fires piercing nut projectiles for 20 damage.",
     damage: 20,
     shootMs: PEASHOOTER_SHOOT_MS,
-    projectileImage: "/plants/peanut-projectile.png",
+    projectileImage: "/plants/peanut-projectile.webp",
     fusionOf: ["peaShooter", "wallNut"],
     pierces: true,
   },
@@ -171,7 +239,8 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   sunBomb: {
     key: "sunBomb", name: "Sun Bomb", hp: 300, cost: 0, rechargeMs: 0,
     summary: "A Sunflower fused with a Cherry Bomb. Zombies killed by its blast become 25 sun.",
-    damage: 1000, fusionOf: ["sunflower", "cherryBomb"],
+    damage: 1000, triggerExplosion: true, fuseOnPlant: true, explosionDamage: 1000, explosionRadius: 1,
+    fusionOf: ["sunflower", "cherryBomb"],
   },
   sunChomper: {
     key: "sunChomper", name: "Sun Chomper", hp: 300, cost: 0, rechargeMs: 0,
@@ -210,7 +279,7 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   frozenCherry: {
     key: "frozenCherry", name: "Frozen Cherry", hp: 300, cost: 0, rechargeMs: 0,
     summary: "An Iceberg Lettuce fused with a Cherry Bomb. It explodes in a 3x3 area and freezes zombies.",
-    damage: 1000, freezeDurationMs: 5000, freezeOnContact: true, triggerExplosion: true,
+    damage: 1000, freezeDurationMs: 5000, freezeOnContact: true, triggerExplosion: true, explosionDamage: 1000, explosionRadius: 1,
     fusionOf: ["cherryBomb", "icebergLettuce"],
   },
   snowPeashooter: {
@@ -402,6 +471,15 @@ export const FUSION_RECIPES: Record<string, PlantTypeKey> = {
   "hypnoShroom+hypnoShroom": "empressShroom",
   "chomper+icebergLettuce": "iceChomper",
   "chomper+chomper": "chomperMaw",
+  "doomShroom+sunflower": "doomflower",
+  "doomShroom+peaShooter": "doomPeaShooter",
+  "chomper+doomShroom": "doomChomper",
+  "doomShroom+wallNut": "doomNut",
+  "cherryBomb+doomShroom": "blackCherryBomb",
+  "doomShroom+icebergLettuce": "apocalypseShroom",
+  "doomShroom+puffShroom": "miniDoomShroom",
+  "doomShroom+fumeShroom": "falloutShroom",
+  "doomShroom+hypnoShroom": "curseShroom",
 };
 
 export interface ZombieSpec {
@@ -501,6 +579,17 @@ export const ZOMBIE_SPECS: Record<string, ZombieSpec> = {
     coinDropChance: 0.1,
     hp: 3600,
     moveMs: ZOMBIE_MOVE_MS * 1.5,
+    attackMs: 2000,
+    damage: 2000,
+    armor: 0,
+  },
+  elephant: {
+    key: "elephant",
+    name: "Elephant",
+    summary: "A massive zombie that charges quickly, smashes its first plant for 6,000 damage, then moves at Gargantuar speed.",
+    coinDropChance: 0.1,
+    hp: 3600,
+    moveMs: Math.round(ZOMBIE_MOVE_MS / 1.5),
     attackMs: 2000,
     damage: 2000,
     armor: 0,

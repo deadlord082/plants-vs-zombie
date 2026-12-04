@@ -10,7 +10,7 @@ export const LEVEL_all_graves_3: LevelDefinition = {
   initialDelayMs: 20000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   reward: { money: 200 },

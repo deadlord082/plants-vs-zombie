@@ -6,11 +6,11 @@ export const LEVEL_2_3: LevelDefinition = {
   unlockAfterLevelId: 202,
   initialSun: 150,
   title: "Moonlit Graves",
-  description: "",
+  description: "Manage a limited sun budget while mixed waves emerge from the moonlit graveyard.",
   initialDelayMs: 20000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   challenges: [

@@ -8,7 +8,7 @@ export const LEVEL_6: LevelDefinition = {
     initialDelayMs: 20000,
     regularSpawnIntervalMs: 30000,
     betweenWaveDelayMs: 3000,
-    waveSpawnIntervalMs: 1200,
+    waveSpawnIntervalMs: 800,
     skySunIntervalMs: 10000,
     backgroundImage: "/other/bg-day.webp",
     musicTrack: "/sound/day.mp3",

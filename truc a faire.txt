@@ -5,6 +5,9 @@ faire un meilleur assets pour le trophy impossible
 ??? rajouter un lawnmower par niveaux qui se déclenche une fois dans la lane perdante.
 ??? fix le gargantuars qui est trop large pour tenir sur une lane.
 
+trouvé assets crater , doom-pea-projectile, doom-nut damaged state
+implementé les assets kiki
+
 ajouter les trucs web pour le référencement + icons etc...
 
 choper asset destruction chomp-nut et hypno-nut

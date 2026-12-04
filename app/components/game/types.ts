@@ -1,5 +1,5 @@
-export type BasePlantTypeKey = "sunflower" | "peaShooter" | "wallNut" | "chomper" | "cherryBomb" | "icebergLettuce" | "puffShroom" | "fumeShroom" | "hypnoShroom" | "graveBuster";
-export type FusionPlantTypeKey = "peanut" | "sunNut" | "tallNut" | "chompNut" | "explodeONut" | "twinSunflower" | "sunBomb" | "sunChomper" | "sunshooter" | "repeater" | "chompShooter" | "cherryBomber" | "cherryChomper" | "frozenCherry" | "snowPeashooter" | "frostNut" | "sunShroom" | "nibbleShroom" | "peaShroom" | "miniNutShroom" | "miniIceShroom" | "miniHypnoShroom" | "brightShroom" | "gluttonShroom" | "triggerShroom" | "rushShroom" | "fumeNut" | "frostShroom" | "perfumeShroom" | "gloomShroom" | "hypnoChomper" | "hypnoNut" | "hypnoPea" | "cryonicShroom" | "catalystShroom" | "empressShroom" | "iceChomper" | "chomperMaw" | "iceShroom";
+export type BasePlantTypeKey = "sunflower" | "peaShooter" | "wallNut" | "chomper" | "cherryBomb" | "icebergLettuce" | "puffShroom" | "fumeShroom" | "hypnoShroom" | "graveBuster" | "doomShroom";
+export type FusionPlantTypeKey = "peanut" | "sunNut" | "tallNut" | "chompNut" | "explodeONut" | "twinSunflower" | "sunBomb" | "sunChomper" | "sunshooter" | "repeater" | "chompShooter" | "cherryBomber" | "cherryChomper" | "frozenCherry" | "snowPeashooter" | "frostNut" | "sunShroom" | "nibbleShroom" | "peaShroom" | "miniNutShroom" | "miniIceShroom" | "miniHypnoShroom" | "brightShroom" | "gluttonShroom" | "triggerShroom" | "rushShroom" | "fumeNut" | "frostShroom" | "perfumeShroom" | "gloomShroom" | "hypnoChomper" | "hypnoNut" | "hypnoPea" | "cryonicShroom" | "catalystShroom" | "empressShroom" | "iceChomper" | "chomperMaw" | "iceShroom" | "doomflower" | "doomPeaShooter" | "doomChomper" | "doomNut" | "blackCherryBomb" | "apocalypseShroom" | "miniDoomShroom" | "falloutShroom" | "curseShroom";
 export type PlantTypeKey = BasePlantTypeKey | FusionPlantTypeKey;
 export type LevelCategory = "day" | "night" | "pool" | "fog" | "roof" | "mini-game";
 export type LevelMode = "standard" | "prepare-defense" | "conveyor" | "wall-nut-bowling";
@@ -72,6 +72,11 @@ export interface PlantSpec {
   pierces?: boolean;
   regeneration?: number;
   explosionOnDamageStage?: boolean;
+  damageStep?: number;
+  explosionDamage?: number;
+  explosionRadius?: number;
+  explosionLeavesCrater?: boolean;
+  fuseOnPlant?: boolean;
   projectileImage?: string;
   projectileDamage?: number;
   projectileBlastDamage?: number;
@@ -85,6 +90,9 @@ export interface PlantSpec {
   eatProjectileDamage?: number;
   eatProjectileImage?: string;
   eatExplosionDamage?: number;
+  eatExplosionRadius?: number;
+  eatExplosionOffsetX?: number;
+  eatExplosionLeavesCrater?: boolean;
   freezeDurationMs?: number;
   freezeOnContact?: boolean;
   freezeOnHit?: boolean;
@@ -98,6 +106,8 @@ export interface PlantSpec {
   fumeAttack?: boolean;
   fumeBlastDamage?: number;
   fumeFreezeDurationMs?: number;
+  fumeSporeImage?: string;
+  fumeSporeFilter?: string;
   animationDurationMs?: number;
   generationGrowthMs?: number;
   generationGrowthAmount?: number;
@@ -108,12 +118,20 @@ export interface PlantSpec {
   hypnotizeOnEat?: boolean;
   hypnotizeFreezes?: boolean;
   deathExplosionOnHypnotize?: boolean;
+  hypnotizeExplosionDamage?: number;
+  hypnotizeExplosionRadius?: number;
+  hypnotizeExplosionLeavesCrater?: boolean;
   spawnedHypnotizedZombieMs?: number;
   eatHpLimit?: number;
   eatOnce?: boolean;
   jumpAttack?: boolean;
   attackFreezeDurationMs?: number;
   freezeAllZombies?: boolean;
+  waveDelayMs?: number;
+  deathExplosionDamage?: number;
+  deathExplosionRadius?: number;
+  deathExplosionTargetOnly?: boolean;
+  deathExplosionLeavesCrater?: boolean;
 }
 
 export interface PlantInstance {
@@ -147,7 +165,7 @@ export interface StatueInstance {
   id: string;
   row: number;
   col: number;
-  type: "sunflowerStatue" | "sunShroomStatue" | "grave";
+  type: "sunflowerStatue" | "sunShroomStatue" | "grave" | "crater";
   hp?: number;
   image?: string;
 }
@@ -164,6 +182,7 @@ export interface ZombieInstance {
   isWave: boolean;
   spawnedAt: number;
   type: string;
+  elephantSmashedPlant?: boolean;
   deathStartedAt?: number;
   armorBrokenAt?: number;
   contactStartedAt?: number;
@@ -210,6 +229,7 @@ export interface Projectile {
   maxDistance?: number;
   expiresAt?: number;
   hypnotizeChance?: number;
+  visualFilter?: string;
 }
 
 export interface SunInstance {

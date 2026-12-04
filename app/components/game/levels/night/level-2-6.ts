@@ -6,11 +6,11 @@ export const LEVEL_2_6: LevelDefinition = {
   unlockAfterLevelId: 205,
   initialSun: 150,
   title: "Screens of the Night",
-  description: "",
+  description: "Protect your plants from Screen Door zombies, pole vaulters, and armored night walkers.",
   initialDelayMs: 20000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   challenges: [

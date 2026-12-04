@@ -6,7 +6,7 @@ export const LEVEL_2_1: LevelDefinition = {
   unlockAfterLevelId: 0,
   initialSun: 150,
   title: "The First Night",
-  description: "",
+  description: "Learn to generate your own sun and defend the lawn through your first night.",
   introTexts: [
     "During the night, sun does not fall from the sky.",
     "You must rely on sunflowers to generate sun.",
@@ -14,7 +14,7 @@ export const LEVEL_2_1: LevelDefinition = {
   initialDelayMs: 20000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   reward: { money: 200 },

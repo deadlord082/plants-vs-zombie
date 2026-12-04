@@ -7,11 +7,11 @@ export const LEVEL_2_7: LevelDefinition = {
   mode: "prepare-defense",
   initialSun: 4000,
   title: "Hold the Night",
-  description: "",
+  description: "Prepare your defenses, then survive the graveyard assault.",
   initialDelayMs: 20000,
   regularSpawnIntervalMs: 30000,
   betweenWaveDelayMs: 3000,
-  waveSpawnIntervalMs: 1200,
+  waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   challenges: [

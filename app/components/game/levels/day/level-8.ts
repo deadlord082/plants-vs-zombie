@@ -11,7 +11,7 @@ export const LEVEL_8: LevelDefinition = {
     initialDelayMs: 10000,
     regularSpawnIntervalMs: 30000,
     betweenWaveDelayMs: 3000,
-    waveSpawnIntervalMs: 1200,
+    waveSpawnIntervalMs: 800,
     // skySunIntervalMs: 10000,
     challenges: [
         { type: "usePlant", plants: ["peaShooter", "wallNut", "chomper"] },

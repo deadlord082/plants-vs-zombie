@@ -1,4 +1,4 @@
-export type TileType = "normal" | "normalDark" | "obstructed" | "sunflowerStatue" | "sunShroomStatue" | "grave";
+export type TileType = "normal" | "normalDark" | "obstructed" | "sunflowerStatue" | "sunShroomStatue" | "grave" | "crater";
 
 export interface TileDefinition {
   key: TileType;
@@ -48,6 +48,13 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     className: "cursor-not-allowed bg-stone-700/90",
     description: "A gravestone blocks planting and spawns a random zombie during each boss wave until destroyed by a Grave Buster.",
     label: "Gravestone",
+  },
+  crater: {
+    key: "crater",
+    canPlant: false,
+    className: "cursor-not-allowed bg-stone-800/90",
+    description: "A permanent crater left by a Doom-shroom explosion. Plants cannot be placed here.",
+    label: "Crater",
   },
 };
 

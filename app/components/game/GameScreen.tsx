@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import {
   INITIAL_SUN,
   PLANT_SPECS,
@@ -59,6 +60,7 @@ const PLANT_IMAGES: Partial<Record<PlantTypeKey, string>> = {
   wallNut: "/plants/wall-nut.webp",
   chomper: "/plants/chomper.webp",
   cherryBomb: "/plants/cherry-bomb.webp",
+  doomShroom: "/plants/doom-shroom.webp",
   icebergLettuce: "/plants/iceberg_lettuce.webp",
   peanut: "/plants/peanut.webp",
   sunNut: "/plants/sun-nut.webp",
@@ -140,7 +142,7 @@ const getPlantInstance = (type: PlantTypeKey, row: number, col: number, now: num
       : spec.spawnedHypnotizedZombieMs ? now + spec.spawnedHypnotizedZombieMs : undefined,
     nextShotAt: spec.shootMs ? now + (spec.shootMs || PEASHOOTER_SHOOT_MS) : undefined,
     lastContactAt: now,
-    cherryBombExplodesAt: type === "cherryBomb" || type === "sunBomb" ? now + CHERRY_BOMB_FUSE_MS
+    cherryBombExplodesAt: spec.fuseOnPlant ? now + CHERRY_BOMB_FUSE_MS
       : type === "frozenCherry" ? now + ICEBERG_LETTUCE_FUSE_MS : undefined,
     sunIntervalMs: spec.generateMs ? randomizeInterval(spec.generateMs) : undefined,
     shootIntervalMs: spec.shootMs ? randomizeInterval(spec.shootMs) : undefined,
@@ -167,6 +169,7 @@ const getZombieImage = (zombieType: string) => ({
   horseman: "/zombie/zombie-horseman.webp",
   undyingWraith: "/zombie/undying-wraith.webp",
   poleVaulting: "/zombie/pole-vaulting-zombie.webp",
+  elephant: "/zombie/180px-Elephant.png",
 }[zombieType] || "/zombie/zombie.webp");
 
 const getZombieArmorPreviewImage = (zombieType: string) => ({
@@ -185,7 +188,7 @@ const getZombieArmorImage = (zombieType: string, armor: number, armorBrokenAt?: 
         ? { max: 1000, stage: 350, damaged: "/zombie/football-zombie-helmet-damaged.webp", heavilyDamaged: "/zombie/football-zombie-helmet-heavely-damaged.webp" }
         : zombieType === "screenDoorZombie"
           ? { max: 1000, stage: 350, damaged: "/zombie/screen-door-damaged.webp", heavilyDamaged: "/zombie/screen-door-heavely-damaged.webp" }
-      : null;
+          : null;
   if (!armorSpec || (armor <= 0 && (!armorBrokenAt || now - armorBrokenAt >= 2000))) return null;
   if (armor <= armorSpec.stage || armorBrokenAt) return armorSpec.heavilyDamaged;
   if (armor <= armorSpec.max - armorSpec.stage) return armorSpec.damaged;
@@ -197,11 +200,11 @@ const getZombieArmorImage = (zombieType: string, armor: number, armorBrokenAt?: 
 
 const getZombieLabel = (zombieType: string) => zombieType === "basic"
   ? "Basic zombie"
-    : zombieType === "cone"
-      ? "Conehead zombie"
-      : zombieType === "bucket"
-        ? "Buckethead zombie"
-          : ZOMBIE_SPECS[zombieType]?.name || zombieType;
+  : zombieType === "cone"
+    ? "Conehead zombie"
+    : zombieType === "bucket"
+      ? "Buckethead zombie"
+      : ZOMBIE_SPECS[zombieType]?.name || zombieType;
 
 const applyZombieDamage = (zombie: ZombieInstance, damage: number, now: number, bypassArmor = false): ZombieInstance => {
   const armorDamage = Math.min(zombie.armor, damage);
@@ -262,6 +265,7 @@ const DEFAULT_PLAYER_DATA: PlayerData = {
   seedSlotsPurchased: 0,
   gloveUnlocked: false,
   language: "en",
+  musicVolume: 0.5,
 };
 type AlmanacCategory = "plants" | "zombies" | "tiles";
 type RewardAnimation = "ground" | "unlocking" | "coins" | "transition";
@@ -352,6 +356,7 @@ interface PlayerData {
   seedSlotsPurchased: number;
   gloveUnlocked: boolean;
   language: Language;
+  musicVolume: number;
 }
 
 type Difficulty = "easy" | "normal" | "hard" | "impossible";
@@ -386,6 +391,58 @@ const isDifficulty = (value: unknown): value is Difficulty =>
 const getTrophyImage = (difficulty: Difficulty | undefined) =>
   difficulty ? TROPHY_IMAGES[difficulty] : null;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const normalizePlayerData = (
+  value: Record<string, unknown>,
+  fallbackLanguage: Language,
+  fallbackMusicVolume: number,
+): PlayerData => {
+  const parsed = value as Partial<PlayerData>;
+  const storedMoney = parsed.money;
+  const storedSeedSlotsPurchased = typeof parsed.seedSlotsPurchased === "number"
+    ? parsed.seedSlotsPurchased
+    : typeof parsed.seedBankSize === "number" ? parsed.seedBankSize - INITIAL_SEED_BANK_SIZE : 0;
+  const seedSlotsPurchased = Math.min(2, Math.max(0, Number.isInteger(storedSeedSlotsPurchased) ? storedSeedSlotsPurchased : 0));
+  const zombieKills = isRecord(parsed.zombieKills)
+    ? Object.fromEntries(Object.entries(parsed.zombieKills).filter(([type, count]) =>
+      type in ZOMBIE_SPECS && Number.isInteger(count) && Number(count) >= 0))
+    : {};
+  const unlockedPlants = Array.isArray(parsed.unlockedPlants)
+    ? parsed.unlockedPlants.filter((key): key is BasePlantTypeKey =>
+      BASE_PLANT_TYPES.some((plantType) => plantType === key))
+    : DEFAULT_PLAYER_DATA.unlockedPlants;
+  const completedLevels = Array.isArray(parsed.completedLevels)
+    ? parsed.completedLevels.filter((levelId): levelId is number => Number.isInteger(levelId) && levelId >= 0)
+    : [];
+  const storedLevelTrophies = isRecord(parsed.levelTrophies)
+    ? Object.fromEntries(Object.entries(parsed.levelTrophies)
+      .filter(([levelId, difficulty]) => Number.isInteger(Number(levelId)) && isDifficulty(difficulty)))
+    : {};
+  const levelTrophies: Record<number, Difficulty> = Object.fromEntries(completedLevels.map((levelId) => [
+    levelId,
+    isDifficulty(storedLevelTrophies[levelId]) ? storedLevelTrophies[levelId] : "normal",
+  ]));
+  const rawMusicVolume = parsed.musicVolume;
+
+  return {
+    money: Number.isInteger(storedMoney) && Number(storedMoney) >= 0 ? Number(storedMoney) : 0,
+    zombieKills,
+    unlockedPlants: Array.from(new Set(["peaShooter", ...unlockedPlants])) as BasePlantTypeKey[],
+    completedLevels,
+    difficulty: isDifficulty(parsed.difficulty) ? parsed.difficulty : "normal",
+    levelTrophies,
+    seedBankSize: INITIAL_SEED_BANK_SIZE + seedSlotsPurchased,
+    seedSlotsPurchased,
+    gloveUnlocked: parsed.gloveUnlocked === true,
+    language: isLanguage(parsed.language) ? parsed.language : fallbackLanguage,
+    musicVolume: typeof rawMusicVolume === "number" && Number.isFinite(rawMusicVolume) && rawMusicVolume >= 0 && rawMusicVolume <= 1
+      ? rawMusicVolume
+      : fallbackMusicVolume,
+  };
+};
+
 const randomizeInterval = (interval: number): number => {
   const variance = 1 + (random() - 0.5) * 0.2;
   return interval * variance;
@@ -411,8 +468,9 @@ export default function GameScreen() {
   const [isPaused, setIsPaused] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showMenuSettings, setShowMenuSettings] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(0.5);
-  const [musicSettingsLoaded, setMusicSettingsLoaded] = useState(false);
+  const [showPlayerDataTransfer, setShowPlayerDataTransfer] = useState(false);
+  const [playerDataTransferMessage, setPlayerDataTransferMessage] = useState("");
+  const [musicVolume, setMusicVolume] = useState(DEFAULT_PLAYER_DATA.musicVolume);
   const [currentLevel, setCurrentLevel] = useState<LevelConfig | null>(null);
   const [sun, setSun] = useState(INITIAL_SUN);
   const [plants, setPlants] = useState<PlantInstance[]>([]);
@@ -441,6 +499,7 @@ export default function GameScreen() {
     fumeShroom: 0,
     hypnoShroom: 0,
     graveBuster: 0,
+    doomShroom: 0,
   });
   const [gameTime, setGameTime] = useState(0);
   const [gameOver, setGameOver] = useState(false);
@@ -492,6 +551,7 @@ export default function GameScreen() {
     fumeShroom: 0,
     hypnoShroom: 0,
     graveBuster: 0,
+    doomShroom: 0,
   });
   const currentLevelRef = useRef<LevelConfig | null>(null);
   const compiledLevelRef = useRef<ReturnType<typeof getCompiledLevel> | null>(null);
@@ -503,11 +563,13 @@ export default function GameScreen() {
     nextWaveNumber: 1,
     batchIndex: 0,
   });
+  const zombieSpawnBlockedUntilRef = useRef(0);
   const bossWarningBatchRef = useRef(-1);
   const bossWarningUntilRef = useRef(0);
   const nextSkySunAtRef = useRef(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const playerDataRef = useRef<PlayerData>(DEFAULT_PLAYER_DATA);
+  const musicVolumeRef = useRef(musicVolume);
   const completionHandledRef = useRef(false);
   const challengeRunRef = useRef<ChallengeRunState>({
     sunProduced: 0,
@@ -526,30 +588,14 @@ export default function GameScreen() {
   const sunCounterRef = useRef<HTMLDivElement | null>(null);
   const explosionEffectsRef = useRef<ExplosionEffect[]>([]);
   const cheatCodeBufferRef = useRef("");
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      const storedValue = window.localStorage.getItem(MUSIC_SETTINGS_STORAGE_KEY);
-      const storedVolume = storedValue === null ? null : Number(storedValue);
-      if (storedVolume !== null && Number.isFinite(storedVolume)) {
-        setMusicVolume(Math.min(1, Math.max(0, Math.round(storedVolume * 10) / 10)));
-      }
-      setMusicSettingsLoaded(true);
-    }, 0);
-    return () => window.clearTimeout(timeout);
-  }, []);
-
-  useEffect(() => {
-    if (musicSettingsLoaded) {
-      window.localStorage.setItem(MUSIC_SETTINGS_STORAGE_KEY, String(musicVolume));
-    }
-  }, [musicVolume, musicSettingsLoaded]);
+  const playerDataFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const musicTrack = currentLevel?.musicTrack;
     if (!musicTrack || (phase !== "playing" && phase !== "complete")) return;
 
     const audio = new Audio(musicTrack);
+    audio.volume = musicVolumeRef.current;
     audio.addEventListener("ended", () => {
       musicRestartTimerRef.current = window.setTimeout(() => {
         audio.currentTime = 0;
@@ -569,6 +615,7 @@ export default function GameScreen() {
   }, [currentLevel?.musicTrack, phase]);
 
   useEffect(() => {
+    musicVolumeRef.current = musicVolume;
     if (musicAudioRef.current) musicAudioRef.current.volume = musicVolume;
   }, [musicVolume]);
 
@@ -593,49 +640,25 @@ export default function GameScreen() {
       try {
         const stored = window.localStorage.getItem(PLAYER_DATA_STORAGE_KEY);
         const browserLanguage = detectBrowserLanguage();
+        const legacyMusicValue = window.localStorage.getItem(MUSIC_SETTINGS_STORAGE_KEY);
+        const legacyMusicVolume = legacyMusicValue === null ? DEFAULT_PLAYER_DATA.musicVolume : Number(legacyMusicValue);
+        const fallbackMusicVolume = Number.isFinite(legacyMusicVolume)
+          ? Math.min(1, Math.max(0, Math.round(legacyMusicVolume * 10) / 10))
+          : DEFAULT_PLAYER_DATA.musicVolume;
         if (stored) {
-          const parsed = JSON.parse(stored) as Partial<PlayerData>;
-          const storedMoney = typeof parsed.money === "number" ? parsed.money : 0;
-          const storedSeedSlotsPurchased = typeof parsed.seedSlotsPurchased === "number"
-            ? parsed.seedSlotsPurchased
-            : typeof parsed.seedBankSize === "number" ? parsed.seedBankSize - INITIAL_SEED_BANK_SIZE : 0;
-          const seedSlotsPurchased = Math.min(2, Math.max(0, Number.isInteger(storedSeedSlotsPurchased) ? storedSeedSlotsPurchased : 0));
-          const storedZombieKills = parsed.zombieKills && typeof parsed.zombieKills === "object" && !Array.isArray(parsed.zombieKills)
-            ? Object.fromEntries(Object.entries(parsed.zombieKills).filter(([type, count]) => type in ZOMBIE_SPECS && Number.isInteger(count) && count > 0))
-            : {};
-          const unlockedPlants = Array.isArray(parsed.unlockedPlants)
-            ? parsed.unlockedPlants.filter((key): key is BasePlantTypeKey =>
-              BASE_PLANT_TYPES.some((plantType) => plantType === key))
-            : DEFAULT_PLAYER_DATA.unlockedPlants;
-          const storedLevelTrophies = parsed.levelTrophies && typeof parsed.levelTrophies === "object" && !Array.isArray(parsed.levelTrophies)
-            ? Object.fromEntries(Object.entries(parsed.levelTrophies)
-              .filter(([levelId, difficulty]) => Number.isInteger(Number(levelId)) && isDifficulty(difficulty)))
-            : {};
-          const completedLevels = Array.isArray(parsed.completedLevels)
-            ? parsed.completedLevels.filter((levelId): levelId is number => Number.isInteger(levelId) && levelId >= 0)
-            : [];
-          const levelTrophies: Record<number, Difficulty> = Object.fromEntries(completedLevels.map((levelId) => [
-            levelId,
-            isDifficulty(storedLevelTrophies[levelId]) ? storedLevelTrophies[levelId] : "normal",
-          ]));
-          const loadedData: PlayerData = {
-            money: Number.isInteger(storedMoney) && storedMoney >= 0 ? storedMoney : 0,
-            zombieKills: storedZombieKills,
-            unlockedPlants: Array.from(new Set(["peaShooter", ...unlockedPlants])) as BasePlantTypeKey[],
-            completedLevels,
-            difficulty: isDifficulty(parsed.difficulty) ? parsed.difficulty : "normal",
-            levelTrophies,
-            seedBankSize: INITIAL_SEED_BANK_SIZE + seedSlotsPurchased,
-            seedSlotsPurchased,
-            gloveUnlocked: parsed.gloveUnlocked === true,
-            language: isLanguage(parsed.language) ? parsed.language : browserLanguage,
-          };
+          const parsed: unknown = JSON.parse(stored);
+          if (!isRecord(parsed)) throw new Error("Stored player data must be an object.");
+          const loadedData = normalizePlayerData(parsed, browserLanguage, fallbackMusicVolume);
           playerDataRef.current = loadedData;
+          musicVolumeRef.current = loadedData.musicVolume;
           setPlayerData(loadedData);
+          setMusicVolume(loadedData.musicVolume);
         } else {
-          const newPlayerData = { ...DEFAULT_PLAYER_DATA, language: browserLanguage };
+          const newPlayerData = { ...DEFAULT_PLAYER_DATA, language: browserLanguage, musicVolume: fallbackMusicVolume };
           playerDataRef.current = newPlayerData;
+          musicVolumeRef.current = newPlayerData.musicVolume;
           setPlayerData(newPlayerData);
+          setMusicVolume(newPlayerData.musicVolume);
         }
       } catch {
         window.localStorage.removeItem(PLAYER_DATA_STORAGE_KEY);
@@ -700,7 +723,7 @@ export default function GameScreen() {
     const obstacle = statuesRef.current.find((item) => item.row === row && item.col === col);
     if (obstacle) return obstacle.type;
     const configuredTile = currentLevelRef.current?.tiles[row]?.[col] || "normal";
-    if (configuredTile === "grave" || configuredTile === "sunflowerStatue" || configuredTile === "sunShroomStatue") {
+    if (configuredTile === "grave" || configuredTile === "sunflowerStatue" || configuredTile === "sunShroomStatue" || configuredTile === "crater") {
       return (row + col) % 2 === 0 ? "normal" : "normalDark";
     }
     return configuredTile;
@@ -742,6 +765,7 @@ export default function GameScreen() {
     setBowlingNutsState([]);
     setSelectedConveyorCardId(null);
     conveyorNextSpawnAtRef.current = 0;
+    zombieSpawnBlockedUntilRef.current = 0;
     defensePlantTypesRef.current.clear();
     setIsDefensePlanning(false);
     statuesRef.current = [];
@@ -763,7 +787,7 @@ export default function GameScreen() {
     bossWarningUntilRef.current = 0;
     setPlantReadyState({
       sunflower: 0, peaShooter: 0, wallNut: 0, chomper: 0, cherryBomb: 0, icebergLettuce: 0,
-      puffShroom: 0, fumeShroom: 0, hypnoShroom: 0, graveBuster: 0,
+      puffShroom: 0, fumeShroom: 0, hypnoShroom: 0, graveBuster: 0, doomShroom: 0,
     });
     setShovelSelected(false);
     setGloveSelected(false);
@@ -823,6 +847,7 @@ export default function GameScreen() {
         if (tile === "sunflowerStatue" || tile === "sunShroomStatue") {
           return { id: createId(), row, col, type: tile, hp: 1000 };
         }
+        if (tile === "crater") return { id: createId(), row, col, type: "crater" };
         return tile === "grave"
           ? { id: createId(), row, col, type: tile, image: `/other/grave${Math.floor(random() * 3) + 1}.webp` }
           : null;
@@ -913,6 +938,66 @@ export default function GameScreen() {
     setShovelSelected(false);
     setMovingPlantId(null);
     setToolCursorPosition(null);
+  };
+
+  const updateMusicVolume = (volume: number) => {
+    const nextVolume = Math.min(1, Math.max(0, volume));
+    musicVolumeRef.current = nextVolume;
+    setMusicVolume(nextVolume);
+    const nextPlayerData = { ...playerDataRef.current, musicVolume: nextVolume };
+    playerDataRef.current = nextPlayerData;
+    setPlayerData(nextPlayerData);
+  };
+
+  const exportPlayerData = () => {
+    const exportData = {
+      format: "plants-vs-zombie-player",
+      version: 1,
+      playerData: { ...playerDataRef.current, musicVolume: musicVolumeRef.current },
+    };
+    const file = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const downloadLink = document.createElement("a");
+    downloadLink.href = url;
+    downloadLink.download = "plants-vs-zombie-player.json";
+    downloadLink.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setPlayerDataTransferMessage(t("Player data exported successfully."));
+  };
+
+  const importPlayerData = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = "";
+    if (!window.confirm(t("Importing player data will replace your current progress. Continue?"))) return;
+
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const exportedData = isRecord(parsed) && parsed.format === "plants-vs-zombie-player"
+        ? parsed.version === 1 ? parsed.playerData : null
+        : parsed;
+      if (!isRecord(exportedData)
+        || !Number.isInteger(exportedData.money)
+        || Number(exportedData.money) < 0
+        || !Array.isArray(exportedData.unlockedPlants)
+        || !Array.isArray(exportedData.completedLevels)) {
+        throw new Error("The selected file is not a supported player data export.");
+      }
+
+      const importedData = normalizePlayerData(
+        exportedData,
+        playerDataRef.current.language,
+        musicVolumeRef.current,
+      );
+      playerDataRef.current = importedData;
+      setPlayerData(importedData);
+      musicVolumeRef.current = importedData.musicVolume;
+      setMusicVolume(importedData.musicVolume);
+      setPlayerDataTransferMessage(t("Player data imported successfully."));
+    } catch {
+      setPlayerDataTransferMessage(t("Could not import player data. Choose a valid export file."));
+    }
   };
 
   const returnToMenu = () => {
@@ -1118,9 +1203,10 @@ export default function GameScreen() {
   const handlePlacePlant = (row: number, col: number) => {
     if (phase !== "playing") return;
     const level = currentLevelRef.current;
-    if (!level || !selectedPlant) return;
+    if (!level) return;
     const tilePlants = plantsRef.current.filter((plant) => plant.row === row && plant.col === col);
     const obstacle = statuesRef.current.find((item) => item.row === row && item.col === col);
+    if (obstacle?.type === "crater" && !shovelSelected) return;
     if (shovelSelected) {
       if (tilePlants.length > 0) {
         setPlantsState(plantsRef.current.filter((plant) => plant.row !== row || plant.col !== col));
@@ -1136,6 +1222,7 @@ export default function GameScreen() {
       return;
     }
     if (gloveSelected) return;
+    if (!selectedPlant) return;
     const tile = getPlayableTile(row, col);
     if (level.mode === "wall-nut-bowling") {
       if (col >= 3 || obstacle || !getTileDefinition(tile).canPlant) return;
@@ -1520,6 +1607,14 @@ export default function GameScreen() {
     let nextProjectiles = projectilesRef.current.slice();
     let nextZombieProjectiles = zombieProjectilesRef.current.slice();
     const nextExplosionEffects = explosionEffectsRef.current.filter((effect) => effect.expiresAt > now);
+    const queuedPlantExplosions: Array<{
+      row: number;
+      col: number;
+      damage: number;
+      radius: number;
+      leavesCrater?: boolean;
+      targetZombieId?: string;
+    }> = [];
     const recordPlantLosses = () => {
       const deadPlants = nextPlants.filter((plant) => plant.hp <= 0);
       if (deadPlants.length === 0) return;
@@ -1620,92 +1715,92 @@ export default function GameScreen() {
       nextSkySunAtRef.current += currentLevel.skySunIntervalMs;
     }
 
-    if (!isDefensePlanning) {
-    const compiledLevel = compiledLevelRef.current;
-    const nextWave = compiledLevel?.spawnWaves[spawnState.batchIndex];
-    const previousWaveHealth = regularBatchHealthRef.current;
-    const previousWaveRemainingHealth = previousWaveHealth
-      ? nextZombies
-        .filter((zombie) => !zombie.hypnotized && previousWaveHealth.zombieIds.has(zombie.id))
-        .reduce((total, zombie) => total + zombie.hp + (previousWaveHealth.isBoss ? zombie.armor : 0), 0)
-      : 0;
-    const previousWaveHealthThreshold = previousWaveHealth?.isBoss ? 0.25 : 0.5;
-    const previousWaveHealthThresholdReached = Boolean(previousWaveHealth
-      && previousWaveRemainingHealth <= previousWaveHealth.initialHealth * previousWaveHealthThreshold);
+    if (!isDefensePlanning && now >= zombieSpawnBlockedUntilRef.current) {
+      const compiledLevel = compiledLevelRef.current;
+      const nextWave = compiledLevel?.spawnWaves[spawnState.batchIndex];
+      const previousWaveHealth = regularBatchHealthRef.current;
+      const previousWaveRemainingHealth = previousWaveHealth
+        ? nextZombies
+          .filter((zombie) => !zombie.hypnotized && previousWaveHealth.zombieIds.has(zombie.id))
+          .reduce((total, zombie) => total + zombie.hp + (previousWaveHealth.isBoss ? zombie.armor : 0), 0)
+        : 0;
+      const previousWaveHealthThreshold = previousWaveHealth?.isBoss ? 0.25 : 0.5;
+      const previousWaveHealthThresholdReached = Boolean(previousWaveHealth
+        && previousWaveRemainingHealth <= previousWaveHealth.initialHealth * previousWaveHealthThreshold);
 
-    const canStartRegularWave = Boolean(nextWave && !nextWave.isBoss && (
-      previousWaveHealth?.isBoss
-        ? now >= spawnState.nextRegularSpawn && previousWaveHealthThresholdReached
-        : now >= spawnState.nextRegularSpawn || previousWaveHealthThresholdReached
-    ));
-    const lawnCleared = !nextZombies.some((zombie) => !zombie.hypnotized && zombie.hp > 0);
-    let canStartBossWave = Boolean(nextWave?.isBoss && lawnCleared);
-    if (canStartBossWave && nextWave?.isBoss) {
-      if (bossWarningBatchRef.current !== spawnState.batchIndex) {
-        bossWarningBatchRef.current = spawnState.batchIndex;
-        bossWarningUntilRef.current = now + 3000;
-        setShowBossWaveWarning(true);
+      const canStartRegularWave = Boolean(nextWave && !nextWave.isBoss && (
+        previousWaveHealth?.isBoss
+          ? now >= spawnState.nextRegularSpawn && previousWaveHealthThresholdReached
+          : now >= spawnState.nextRegularSpawn || previousWaveHealthThresholdReached
+      ));
+      const lawnCleared = !nextZombies.some((zombie) => !zombie.hypnotized && zombie.hp > 0);
+      let canStartBossWave = Boolean(nextWave?.isBoss && lawnCleared);
+      if (canStartBossWave && nextWave?.isBoss) {
+        if (bossWarningBatchRef.current !== spawnState.batchIndex) {
+          bossWarningBatchRef.current = spawnState.batchIndex;
+          bossWarningUntilRef.current = now + 3000;
+          setShowBossWaveWarning(true);
+        }
+        if (now < bossWarningUntilRef.current) {
+          canStartBossWave = false;
+        } else {
+          setShowBossWaveWarning(false);
+        }
       }
-      if (now < bossWarningUntilRef.current) {
-        canStartBossWave = false;
-      } else {
+      if (!waveActiveRef.current && nextWave && (canStartRegularWave || canStartBossWave)) {
         setShowBossWaveWarning(false);
-      }
-    }
-    if (!waveActiveRef.current && nextWave && (canStartRegularWave || canStartBossWave)) {
-      setShowBossWaveWarning(false);
-      waveActiveRef.current = true;
-      setWaveActive(true);
-      spawnState.nextWaveSpawn = now;
-      spawnState.nextWaveNumber = 0;
-      regularBatchHealthRef.current = { zombieIds: new Set<string>(), initialHealth: 0, isBoss: nextWave.isBoss };
-      if (nextWave.isBoss) {
-        for (const grave of statuesRef.current.filter((item) => item.type === "grave")) {
-          const roll = random();
-          const type = roll < 0.6 ? "basic" : roll < 0.9 ? "cone" : "bucket";
-          nextZombies.push(spawnZombie(true, type, grave.row, grave.col));
-        }
-      }
-    }
-
-    if (waveActiveRef.current && nextWave && now >= spawnState.nextWaveSpawn) {
-      const zombieSpawn = nextWave.zombies[spawnState.nextWaveNumber];
-      const newZ = spawnZombie(nextWave.isBoss, zombieSpawn?.type || "basic");
-      nextZombies.push(newZ);
-      if (regularBatchHealthRef.current) {
-        regularBatchHealthRef.current.zombieIds.add(newZ.id);
-        regularBatchHealthRef.current.initialHealth += newZ.hp + (nextWave.isBoss ? newZ.armor : 0);
-        if (!nextWave.isBoss) {
-          regularSpawnedRef.current += 1;
-          setRegularSpawned(regularSpawnedRef.current);
-        }
-      }
-      spawnState.nextWaveNumber += 1;
-      spawnedZombieCountRef.current += 1;
-      setSpawnedZombieCount(spawnedZombieCountRef.current);
-      if (spawnState.nextWaveNumber >= nextWave.zombies.length) {
-        waveActiveRef.current = false;
-        setWaveActive(false);
-        spawnState.batchIndex += 1;
-        spawnState.nextWaveSpawn = 0;
-        spawnState.nextWaveStart = 0;
-        if (compiledLevel?.spawnWaves[spawnState.batchIndex]) {
-          const followingWave = compiledLevel.spawnWaves[spawnState.batchIndex];
-          const baseWaveDelay = Math.max(regularInterval, betweenDelay);
-          const nextWaveDelay = Math.max(
-            0,
-            baseWaveDelay * difficultySettings.interWaveDelayMultiplier + difficultySettings.interWaveDelayAdjustmentMs,
-          );
-          if (followingWave.isBoss) {
-            spawnState.nextWaveStart = now + nextWaveDelay;
-          } else {
-            spawnState.nextRegularSpawn = now + nextWaveDelay;
+        waveActiveRef.current = true;
+        setWaveActive(true);
+        spawnState.nextWaveSpawn = now;
+        spawnState.nextWaveNumber = 0;
+        regularBatchHealthRef.current = { zombieIds: new Set<string>(), initialHealth: 0, isBoss: nextWave.isBoss };
+        if (nextWave.isBoss) {
+          for (const grave of statuesRef.current.filter((item) => item.type === "grave")) {
+            const roll = random();
+            const type = roll < 0.6 ? "basic" : roll < 0.9 ? "cone" : "bucket";
+            nextZombies.push(spawnZombie(true, type, grave.row, grave.col));
           }
         }
-      } else {
-        spawnState.nextWaveSpawn = now + waveInterval;
       }
-    }
+
+      if (waveActiveRef.current && nextWave && now >= spawnState.nextWaveSpawn) {
+        const zombieSpawn = nextWave.zombies[spawnState.nextWaveNumber];
+        const newZ = spawnZombie(nextWave.isBoss, zombieSpawn?.type || "basic");
+        nextZombies.push(newZ);
+        if (regularBatchHealthRef.current) {
+          regularBatchHealthRef.current.zombieIds.add(newZ.id);
+          regularBatchHealthRef.current.initialHealth += newZ.hp + (nextWave.isBoss ? newZ.armor : 0);
+          if (!nextWave.isBoss) {
+            regularSpawnedRef.current += 1;
+            setRegularSpawned(regularSpawnedRef.current);
+          }
+        }
+        spawnState.nextWaveNumber += 1;
+        spawnedZombieCountRef.current += 1;
+        setSpawnedZombieCount(spawnedZombieCountRef.current);
+        if (spawnState.nextWaveNumber >= nextWave.zombies.length) {
+          waveActiveRef.current = false;
+          setWaveActive(false);
+          spawnState.batchIndex += 1;
+          spawnState.nextWaveSpawn = 0;
+          spawnState.nextWaveStart = 0;
+          if (compiledLevel?.spawnWaves[spawnState.batchIndex]) {
+            const followingWave = compiledLevel.spawnWaves[spawnState.batchIndex];
+            const baseWaveDelay = Math.max(regularInterval, betweenDelay);
+            const nextWaveDelay = Math.max(
+              0,
+              baseWaveDelay * difficultySettings.interWaveDelayMultiplier + difficultySettings.interWaveDelayAdjustmentMs,
+            );
+            if (followingWave.isBoss) {
+              spawnState.nextWaveStart = now + nextWaveDelay;
+            } else {
+              spawnState.nextRegularSpawn = now + nextWaveDelay;
+            }
+          }
+        } else {
+          spawnState.nextWaveSpawn = now + waveInterval;
+        }
+      }
     }
 
     const explodingCherryBombs = nextPlants.filter(
@@ -1795,22 +1890,93 @@ export default function GameScreen() {
         }),
       });
     };
-    for (const cherryBomb of explodingCherryBombs) {
-      const blastRadius = ["icebergLettuce", "iceShroom", "miniIceShroom"].includes(cherryBomb.type) ? 0 : 1;
-      const blastDamage = cherryBomb.type === "cherryBomb" || cherryBomb.type === "sunBomb" || cherryBomb.type === "frozenCherry" ? 1000 : 0;
-      if (cherryBomb.type === "cherryBomb" || cherryBomb.type === "sunBomb" || cherryBomb.type === "frozenCherry") {
-        createCherryExplosionEffect(cherryBomb.row, cherryBomb.col + 0.5);
+    const addCrater = (row: number, col: number) => {
+      if (statuesRef.current.some((statue) => statue.row === row && statue.col === col && statue.type === "crater")) return;
+      const nextStatues = statuesRef.current.filter((statue) => statue.row !== row || statue.col !== col);
+      nextStatues.push({ id: createId(), row, col, type: "crater", image: "/other/crater.webp" });
+      statuesRef.current = nextStatues;
+      setStatues(nextStatues);
+    };
+    const triggerAreaExplosion = (
+      row: number,
+      col: number,
+      damage: number,
+      radius: number,
+      leavesCrater = false,
+      targetZombieId?: string,
+    ) => {
+      createCherryExplosionEffect(row, col + 0.5);
+      if (targetZombieId) {
+        nextZombies = nextZombies.map((zombie) => zombie.id === targetZombieId ? markDamage(zombie, damage) : zombie);
+      } else {
+        damageStatuesInArea(row, col, radius, damage);
+        nextZombies = nextZombies.map((zombie) => {
+          const inBlast = Math.abs(zombie.row - row) <= radius && Math.abs(Math.floor(zombie.x) - col) <= radius;
+          return inBlast ? markDamage(zombie, damage) : zombie;
+        });
       }
+      if (leavesCrater) addCrater(row, col);
+    };
+    const queuePlantExplosion = (explosion: (typeof queuedPlantExplosions)[number]) => {
+      queuedPlantExplosions.push(explosion);
+    };
+    const damagePlant = (plant: PlantInstance, damage: number, attackerZombieId?: string) => {
+      const nextHp = Math.max(0, plant.hp - damage);
+      const spec = PLANT_SPECS[plant.type];
+      if (plant.type === "explodeONut" && getNutDamageStage(plant.hp) !== getNutDamageStage(nextHp)) {
+        queuePlantExplosion({ row: plant.row, col: plant.col, damage: 1000, radius: 1 });
+      }
+      if (spec.explosionOnDamageStage && spec.explosionDamage) {
+        const crossedSteps = spec.damageStep
+          ? Math.floor(plant.hp / spec.damageStep) - Math.floor(nextHp / spec.damageStep)
+          : Math.max(0, getPlantDamageStage(plant.type, nextHp) - getPlantDamageStage(plant.type, plant.hp));
+        for (let step = 0; step < crossedSteps; step += 1) {
+          queuePlantExplosion({ row: plant.row, col: plant.col, damage: spec.explosionDamage, radius: spec.explosionRadius || 0 });
+        }
+      }
+      if (nextHp === 0 && spec.deathExplosionDamage) {
+        queuePlantExplosion({
+          row: plant.row,
+          col: plant.col,
+          damage: spec.deathExplosionDamage,
+          radius: spec.deathExplosionRadius || 0,
+          leavesCrater: spec.deathExplosionLeavesCrater,
+          targetZombieId: spec.deathExplosionTargetOnly ? attackerZombieId : undefined,
+        });
+      }
+      return { ...plant, hp: nextHp };
+    };
+    const runQueuedPlantExplosions = () => {
+      for (const explosion of queuedPlantExplosions) {
+        triggerAreaExplosion(
+          explosion.row,
+          explosion.col,
+          explosion.damage,
+          explosion.radius,
+          explosion.leavesCrater,
+          explosion.targetZombieId,
+        );
+      }
+      queuedPlantExplosions.length = 0;
+    };
+    for (const cherryBomb of explodingCherryBombs) {
+      const plantSpec = PLANT_SPECS[cherryBomb.type];
+      const blastRadius = plantSpec.explosionRadius ?? (["icebergLettuce", "iceShroom", "miniIceShroom"].includes(cherryBomb.type) ? 0 : 1);
+      const blastDamage = plantSpec.explosionDamage ?? (["cherryBomb", "sunBomb", "frozenCherry"].includes(cherryBomb.type) ? 1000 : 0);
+      if (blastDamage > 0) createCherryExplosionEffect(cherryBomb.row, cherryBomb.col + 0.5);
       damageStatuesInArea(cherryBomb.row, cherryBomb.col, blastRadius, blastDamage);
       nextZombies = nextZombies.map((zombie) => {
-        const inBlast = PLANT_SPECS[cherryBomb.type].freezeAllZombies
+        const inBlast = plantSpec.freezeAllZombies
           || Math.abs(zombie.row - cherryBomb.row) <= blastRadius && Math.abs(Math.floor(zombie.x) - cherryBomb.col) <= blastRadius;
-        const spec = PLANT_SPECS[cherryBomb.type];
-        const frozen = inBlast && spec.freezeDurationMs
-          ? { ...zombie, frozenUntil: Math.max(zombie.frozenUntil || 0, now + spec.freezeDurationMs) }
+        const frozen = inBlast && plantSpec.freezeDurationMs
+          ? { ...zombie, frozenUntil: Math.max(zombie.frozenUntil || 0, now + plantSpec.freezeDurationMs) }
           : zombie;
         return inBlast ? markDamage(frozen, blastDamage, cherryBomb.type === "sunBomb" ? 25 : 0) : zombie;
       });
+      if (plantSpec.waveDelayMs) {
+        zombieSpawnBlockedUntilRef.current = Math.max(zombieSpawnBlockedUntilRef.current, now + plantSpec.waveDelayMs);
+      }
+      if (plantSpec.explosionLeavesCrater) addCrater(cherryBomb.row, cherryBomb.col);
     }
     if (explodingCherryBombs.length > 0) {
       const explodedIds = new Set(explodingCherryBombs.map((plant) => plant.id));
@@ -1887,13 +2053,13 @@ export default function GameScreen() {
         };
       }
 
-      const canShoot = ["peaShooter", "peanut", "sunshooter", "repeater", "cherryBomber", "snowPeashooter", "chompShooter", "puffShroom", "peaShroom", "hypnoPea"].includes(plant.type)
+      const canShoot = ["peaShooter", "doomPeaShooter", "peanut", "sunshooter", "repeater", "cherryBomber", "snowPeashooter", "chompShooter", "puffShroom", "peaShroom", "hypnoPea"].includes(plant.type)
         && !(plant.type === "chompShooter" && plant.sleepingUntil && now < plant.sleepingUntil);
       if (canShoot && plant.nextShotAt && now >= plant.nextShotAt) {
         const maxX = plantSpec.projectileRange === undefined ? gridCols : Math.min(gridCols, plant.col + plantSpec.projectileRange);
         const anyAhead = nextZombies.some(
           (z) => !z.hypnotized && z.row === plant.row && z.x > plant.col && z.x <= maxX && z.x >= 0 && z.hp > 0
-        ) || statuesRef.current.some((statue) => statue.type !== "grave" && statue.row === plant.row && statue.col > plant.col && statue.col <= maxX);
+        ) || statuesRef.current.some((statue) => statue.type !== "grave" && statue.type !== "crater" && statue.row === plant.row && statue.col > plant.col && statue.col <= maxX);
         if (anyAhead) {
           const shots = Array.from({ length: plantSpec.shotsPerBurst || 1 }, (_, index): Projectile => ({
             id: createId(), row: plant.row, x: plant.col + 0.5, visualY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
@@ -1931,7 +2097,8 @@ export default function GameScreen() {
               x: plant.col + 0.5,
               damage: 0,
               pierces: false,
-              image: random() < 0.5 ? "/plants/spore.webp" : "/plants/spore2.webp",
+              image: plantSpec.fumeSporeImage || (random() < 0.5 ? "/plants/spore.webp" : "/plants/spore2.webp"),
+              visualFilter: plantSpec.fumeSporeFilter,
               launchAt: now,
               speedXPerTick: Math.cos(angle) * speed,
               speedYPerTick: Math.sin(angle) * speed,
@@ -2041,7 +2208,7 @@ export default function GameScreen() {
         return { ...plant, jumpHitZombieIds: [...hitIds] };
       }
 
-      if (["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw", "gluttonShroom"].includes(plant.type)) {
+      if (["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw", "gluttonShroom", "doomChomper"].includes(plant.type)) {
         if (plant.pendingShots && plant.pendingShots > 0 && plant.nextPendingShotAt && now >= plant.nextPendingShotAt) {
           const shot: Projectile = {
             id: createId(), row: plant.row, x: plant.col + 0.5, visualY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
@@ -2084,12 +2251,25 @@ export default function GameScreen() {
             nextSuns.push({ id: createId(), row: plant.row, x: plant.col + 0.5, y: plant.row + 0.25, value: plantSpec.bonusSunOnEat, expiresAt: now + SUN_LIFETIME_MS });
           }
           if (plantSpec.eatExplosionDamage) {
-            createCherryExplosionEffect(plant.row, plant.col + 0.5);
-            damageStatuesInArea(plant.row, plant.col, 1, plantSpec.eatExplosionDamage);
-            nextZombies = nextZombies.map((zombie) => {
-              const inBlast = Math.abs(zombie.row - plant.row) <= 1 && Math.abs(Math.floor(zombie.x) - plant.col) <= 1;
-              return inBlast && !zombie.hypnotized ? applyZombieDamage(zombie, plantSpec.eatExplosionDamage || 200, now) : zombie;
-            });
+            const explosionCol = plant.col + (plantSpec.eatExplosionOffsetX || 0);
+            if (plantSpec.eatExplosionRadius !== undefined || plantSpec.eatExplosionLeavesCrater) {
+              if (explosionCol >= 0 && explosionCol < gridCols) {
+                triggerAreaExplosion(
+                  plant.row,
+                  explosionCol,
+                  plantSpec.eatExplosionDamage,
+                  plantSpec.eatExplosionRadius || 0,
+                  plantSpec.eatExplosionLeavesCrater,
+                );
+              }
+            } else {
+              createCherryExplosionEffect(plant.row, plant.col + 0.5);
+              damageStatuesInArea(plant.row, plant.col, 1, plantSpec.eatExplosionDamage);
+              nextZombies = nextZombies.map((zombie) => {
+                const inBlast = Math.abs(zombie.row - plant.row) <= 1 && Math.abs(Math.floor(zombie.x) - plant.col) <= 1;
+                return inBlast && !zombie.hypnotized ? applyZombieDamage(zombie, plantSpec.eatExplosionDamage || 200, now) : zombie;
+              });
+            }
           }
           return {
             ...plant,
@@ -2171,7 +2351,7 @@ export default function GameScreen() {
       const moved = { ...projectile, x: projectile.x + PROJECTILE_SPEED_PER_TICK };
       if (moved.maxX !== undefined && moved.x > moved.maxX) return acc;
       const blockingStatue = statuesRef.current
-        .filter((statue) => statue.row === moved.row && statue.col + 0.8 >= projectile.x && statue.col - 0.3 <= moved.x)
+        .filter((statue) => statue.type !== "crater" && statue.row === moved.row && statue.col + 0.8 >= projectile.x && statue.col - 0.3 <= moved.x)
         .sort((a, b) => a.col - b.col)[0];
       if (blockingStatue) {
         const blastDamage = moved.blastDamage || moved.damage;
@@ -2237,7 +2417,9 @@ export default function GameScreen() {
       if (zombie.hp <= 0) {
         return { ...zombie, deathStartedAt: zombie.deathStartedAt ?? now };
       }
-      const zombieSpec = ZOMBIE_SPECS[zombie.type] || ZOMBIE_SPECS.basic;
+      const zombieSpec = zombie.type === "poleVaulting" && zombie.poleVaulted
+        ? ZOMBIE_SPECS.basic
+        : ZOMBIE_SPECS[zombie.type] || ZOMBIE_SPECS.basic;
       if (zombie.poleVaultStartedAt !== undefined && zombie.poleVaultTargetX !== undefined && zombie.poleVaultingUntil) {
         const progress = Math.min(1, (now - zombie.poleVaultStartedAt) / 2000);
         if (progress >= 1) {
@@ -2263,7 +2445,7 @@ export default function GameScreen() {
           id: createId(),
           row: zombie.row,
           x: zombie.x,
-          damage: Math.round(20 * difficultySettings.damageDealtMultiplier),
+          damage: Math.round(50 * difficultySettings.damageDealtMultiplier),
           direction: zombie.hypnotized ? 1 : -1,
           hypnotized: zombie.hypnotized,
         });
@@ -2280,7 +2462,7 @@ export default function GameScreen() {
         }
         return zombie;
       }
-      const statue = statuesRef.current.find((item) => item.type !== "grave" && item.row === zombie.row && Math.floor(zombie.x) === item.col);
+      const statue = statuesRef.current.find((item) => item.type !== "grave" && item.type !== "crater" && item.row === zombie.row && Math.floor(zombie.x) === item.col);
       if (statue && zombie.hp > 0) {
         const statueTargetId = `statue:${statue.id}`;
         if (zombie.nextAttackTargetId !== statueTargetId) {
@@ -2299,11 +2481,32 @@ export default function GameScreen() {
       }
       const plantIndex = zombie.hypnotized || zombie.type === "undyingWraith"
         ? -1
-        : nextPlants.findIndex((plant) => isZombieTouchingPlant(zombie, plant)
+        : nextPlants.findIndex((plant) => plant.hp > 0 && isZombieTouchingPlant(zombie, plant)
           && !zombie.ignoredPlantIds?.includes(plant.id));
       if (plantIndex >= 0 && zombie.hp > 0) {
+        const plant = nextPlants[plantIndex];
+        if (PLANT_SPECS[plant.type].fuseOnPlant && plant.cherryBombExplodesAt && now < plant.cherryBombExplodesAt) {
+          return { ...zombie, contactStartedAt: undefined, nextAttackTargetId: undefined };
+        }
+        if (zombie.type === "elephant" && !zombie.elephantSmashedPlant) {
+          const ignoredPlantIds = nextPlants
+            .filter((item) => item.row === plant.row && item.col === plant.col)
+            .map((item) => item.id);
+          nextPlants[plantIndex] = damagePlant(
+            plant,
+            Math.round(6000 * difficultySettings.damageDealtMultiplier),
+            zombie.id,
+          );
+          return {
+            ...zombie,
+            elephantSmashedPlant: true,
+            ignoredPlantIds: [...new Set([...(zombie.ignoredPlantIds || []), ...ignoredPlantIds])],
+            contactStartedAt: undefined,
+            nextAttackTargetId: undefined,
+            lastAttackAt: now,
+          };
+        }
         if (zombie.type === "poleVaulting" && !zombie.poleVaulted) {
-          const plant = nextPlants[plantIndex];
           if (!PLANT_SPECS[plant.type].blocksPoleVault) {
             return {
               ...zombie,
@@ -2327,39 +2530,39 @@ export default function GameScreen() {
         if (zombie.contactStartedAt === undefined) {
           zombie = { ...zombie, contactStartedAt: now };
         } else if (now - zombie.contactStartedAt >= attackInterval && now - zombie.lastAttackAt >= attackInterval) {
-          const plant = nextPlants[plantIndex];
           const zombieDamage = Math.round(zombieSpec.damage * difficultySettings.damageDealtMultiplier);
           const nextHp = Math.max(0, plant.hp - zombieDamage);
           const plantSpec = PLANT_SPECS[plant.type];
           const hypnotizeChance = plantSpec.hypnotizeChance;
-          const stageChanged = plant.type === "explodeONut" && getNutDamageStage(plant.hp) !== getNutDamageStage(nextHp);
-          nextPlants[plantIndex] = { ...plant, hp: nextHp };
+          nextPlants[plantIndex] = damagePlant(plant, zombieDamage, zombie.id);
           const convertsOnBite = plantSpec.hypnotizeOnBite
             || (hypnotizeChance !== undefined && random() < hypnotizeChance);
           if (convertsOnBite && nextHp > 0) {
             zombie = hypnotizeZombie(zombie, now, plantSpec);
             if (!plantSpec.hypnotizeOnBite) zombie.ignoredPlantIds = [...(zombie.ignoredPlantIds || []), plant.id];
             nextPlants[plantIndex] = { ...plant, hp: plantSpec.hypnotizeOnBite ? 0 : nextHp };
+            if (plantSpec.hypnotizeExplosionDamage) {
+              queuePlantExplosion({
+                row: plant.row,
+                col: plant.col,
+                damage: plantSpec.hypnotizeExplosionDamage,
+                radius: plantSpec.hypnotizeExplosionRadius || 0,
+                leavesCrater: plantSpec.hypnotizeExplosionLeavesCrater,
+              });
+            }
           }
           if (plantSpec.hypnotizeFreezes && zombie.hypnotized) zombie.frozenUntil = now + 5000;
           if (plantSpec.freezeOnContact) zombie = { ...zombie, frozenUntil: Math.max(zombie.frozenUntil || 0, now + (plantSpec.freezeDurationMs || 5000)) };
-          if (stageChanged) {
-            createCherryExplosionEffect(plant.row, plant.col + 0.5);
-            nextZombies = nextZombies.map((target) => {
-              const inBlast = Math.abs(target.row - plant.row) <= 1 && Math.abs(Math.floor(target.x) - plant.col) <= 1;
-              return inBlast && !target.hypnotized ? applyZombieDamage(target, 1000, now) : target;
-            });
-          }
           zombie = { ...zombie, lastAttackAt: now };
         }
 
         // plant deals contact damage (e.g., pea shooter)
-        const plant = nextPlants[plantIndex];
-        const spec = PLANT_SPECS[plant.type];
+        const currentPlant = nextPlants[plantIndex];
+        const spec = PLANT_SPECS[currentPlant.type];
         const contactInterval = spec.shootMs || PEASHOOTER_SHOOT_MS;
-        if (!zombie.hypnotized && !PLANT_SPECS[plant.type].triggerExplosion && plant.type !== "cherryBomb" && plant.type !== "sunBomb" && !["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw"].includes(plant.type) && spec.damage && now - (plant.lastContactAt || 0) >= contactInterval) {
+        if (!zombie.hypnotized && !spec.triggerExplosion && !["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw", "doomChomper"].includes(currentPlant.type) && spec.damage && now - (currentPlant.lastContactAt || 0) >= contactInterval) {
           zombie = applyZombieDamage(zombie, spec.damage, now);
-          nextPlants[plantIndex] = { ...plant, lastContactAt: now };
+          nextPlants[plantIndex] = { ...currentPlant, lastContactAt: now };
         }
 
         return zombie;
@@ -2369,7 +2572,10 @@ export default function GameScreen() {
       // Move continuously towards left with marching gait (sine wave speed variation)
       // Each zombie type has its own speed from spec
       const statMultiplier = zombie.hypnotizedStatMultiplier || 1;
-      const moveInterval = (zombie.frozenUntil && zombie.frozenUntil > now ? zombieSpec.moveMs * 2 : zombieSpec.moveMs)
+      const moveMs = zombie.type === "elephant" && zombie.elephantSmashedPlant
+        ? ZOMBIE_SPECS.gargantuar.moveMs
+        : zombieSpec.moveMs;
+      const moveInterval = (zombie.frozenUntil && zombie.frozenUntil > now ? moveMs * 2 : moveMs)
         * difficultySettings.moveDurationMultiplier / statMultiplier;
       const speedPerTick = GAME_TICK_MS / moveInterval; // tiles per tick
       const elapsedMs = now - zombie.spawnedAt;
@@ -2378,6 +2584,7 @@ export default function GameScreen() {
       const newX = zombie.x + (zombie.hypnotized ? 1 : -1) * speedPerTick * speedMultiplier;
       return { ...zombie, x: newX, contactStartedAt: undefined };
     });
+    runQueuedPlantExplosions();
 
     const nextBowlingNuts = bowlingNutsRef.current
       .map((nut) => {
@@ -2690,9 +2897,9 @@ export default function GameScreen() {
                 ? t("Credits")
                 : phase === "language-settings"
                   ? t("Language")
-                : currentLevel
-                  ? t(currentLevel.title)
-                  : "Level";
+                  : currentLevel
+                    ? t(currentLevel.title)
+                    : "Level";
   const waveStageLabel = (() => {
     if (!currentLevel) return "";
     const nextWave = nextWaveProgressIndex >= 0 ? compiledCurrentLevel?.spawnWaves[nextWaveProgressIndex] : null;
@@ -2739,6 +2946,7 @@ export default function GameScreen() {
               <button type="button" onClick={() => openAlmanac("menu")} className="menu-secondary">{t("Open Almanac")} <span className="almanac-menu-icon"><img src="/other/almanac.webp" alt="" /></span></button>
               <button type="button" onClick={() => setPhase("language-settings")} className="menu-secondary">{t("Language")} <span>文</span></button>
               <button type="button" onClick={() => setShowMenuSettings(true)} className="menu-secondary">{t("Settings")} <span>⚙</span></button>
+              <button type="button" disabled={!playerDataLoaded} onClick={() => { setPlayerDataTransferMessage(""); setShowPlayerDataTransfer(true); }} className="menu-secondary disabled:cursor-not-allowed disabled:opacity-50">{t("Player Data")} <span>⇅</span></button>
               <button type="button" onClick={() => setPhase("credits")} className="menu-secondary">{t("Credits")} <span>✦</span></button>
             </div>
           </div>
@@ -2880,12 +3088,12 @@ export default function GameScreen() {
               {almanacCategory === "plants" && !almanacPlantKey && BASE_PLANT_TYPES
                 .filter((plantKey) => playerData.unlockedPlants.includes(plantKey))
                 .map((plantKey) => {
-                const spec = PLANT_SPECS[plantKey];
-                const hasUnlockedFusions = Object.values(PLANT_SPECS).some((fusion) =>
-                  fusion.fusionOf?.includes(plantKey)
-                  && fusion.fusionOf.every((ingredient) => playerData.unlockedPlants.includes(ingredient)));
-                return <article key={spec.key} className="almanac-card"><div className="almanac-art plant-art"><img src={getPlantImage(spec.key)} alt="" /></div><div><p className="almanac-type">{t("Plant")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><dl><div><dt>{t("Cost")}</dt><dd>{spec.cost} {t("sun")}</dd></div><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div><div><dt>{t("Recharge")}</dt><dd>{spec.rechargeMs / 1000}s</dd></div>{spec.damage && <div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div>}</dl>{hasUnlockedFusions && <button type="button" className="almanac-fusion-button" onClick={() => setAlmanacPlantKey(plantKey)}>{t("View fusions")}</button>}</div></article>;
-              })}
+                  const spec = PLANT_SPECS[plantKey];
+                  const hasUnlockedFusions = Object.values(PLANT_SPECS).some((fusion) =>
+                    fusion.fusionOf?.includes(plantKey)
+                    && fusion.fusionOf.every((ingredient) => playerData.unlockedPlants.includes(ingredient)));
+                  return <article key={spec.key} className="almanac-card"><div className="almanac-art plant-art"><img src={getPlantImage(spec.key)} alt="" /></div><div><p className="almanac-type">{t("Plant")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><dl><div><dt>{t("Cost")}</dt><dd>{spec.cost} {t("sun")}</dd></div><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div><div><dt>{t("Recharge")}</dt><dd>{spec.rechargeMs / 1000}s</dd></div>{spec.damage && <div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div>}</dl>{hasUnlockedFusions && <button type="button" className="almanac-fusion-button" onClick={() => setAlmanacPlantKey(plantKey)}>{t("View fusions")}</button>}</div></article>;
+                })}
               {almanacCategory === "plants" && almanacPlantKey && <>
                 <div className="almanac-fusion-heading"><button type="button" className="text-button" onClick={() => setAlmanacPlantKey(null)}>{t("Back to plants")}</button><div><p className="almanac-type">{t("Fusions")}</p><h3>{t(PLANT_SPECS[almanacPlantKey].name)} {t("combinations")}</h3></div></div>
                 {Object.values(PLANT_SPECS).filter((spec) =>
@@ -2900,7 +3108,7 @@ export default function GameScreen() {
                   return <article key={spec.key} className="almanac-card"><div className="almanac-art zombie-art relative"><img src={getZombieImage(spec.key)} alt="" />{armorImage && <img src={armorImage} alt="" className={`absolute object-contain ${spec.key === "screenDoorZombie" ? "zombie-screen-door-preview" : spec.key === "footballZombie" ? "football-helmet-preview" : "zombie-helmet-preview"}`} />}</div><div><p className="almanac-type">{t("Zombie")}</p><h3>{t(spec.name)}</h3><p>{t(spec.summary)}</p><dl><div><dt>{t("Defeated")}</dt><dd>{playerData.zombieKills[spec.key]}</dd></div><div><dt>{t("Health")}</dt><dd>{spec.hp} {t("HP")}</dd></div><div><dt>{t("Speed")}</dt><dd>{Math.round(spec.moveMs / 100) / 10}s / {t("tile")}</dd></div><div><dt>{t("Damage")}</dt><dd>{spec.damage}</dd></div><div><dt>{t("Attack")}</dt><dd>{spec.attackMs / 1000}s</dd></div><div><dt>{t("Armor")}</dt><dd>{spec.armor}</dd></div></dl></div></article>;
                 })}
               {almanacCategory === "zombies" && !Object.values(ZOMBIE_SPECS).some((spec) => (playerData.zombieKills[spec.key] || 0) > 0) && <p className="almanac-empty">{t("No zombies defeated yet.")}</p>}
-              {almanacCategory === "tiles" && Object.values(TILE_DEFINITIONS).map((tile) => <article key={tile.key} className="almanac-card tile-card"><div className={`almanac-tile-swatch ${tile.key}`} /><div><p className="almanac-type">{t("Tile")}</p><h3>{t(({ normal: "Lawn", normalDark: "Dark lawn", obstructed: "Obstructed", sunflowerStatue: "Sunflower statue", sunShroomStatue: "Sun-shroom statue", grave: "Gravestone" } as Record<string, string>)[tile.key] || tile.key)}</h3><p>{t(tile.description)}</p><dl><div><dt>{t("Plantable")}</dt><dd>{t(tile.canPlant ? "Yes" : "No")}</dd></div><div><dt>{t("Label")}</dt><dd>{t(tile.label || "None")}</dd></div></dl></div></article>)}
+              {almanacCategory === "tiles" && Object.values(TILE_DEFINITIONS).map((tile) => <article key={tile.key} className="almanac-card tile-card"><div className={`almanac-tile-swatch ${tile.key}`} /><div><p className="almanac-type">{t("Tile")}</p><h3>{t(({ normal: "Lawn", normalDark: "Dark lawn", obstructed: "Obstructed", sunflowerStatue: "Sunflower statue", sunShroomStatue: "Sun-shroom statue", grave: "Gravestone", crater: "Crater" } as Record<string, string>)[tile.key] || tile.key)}</h3><p>{t(tile.description)}</p><dl><div><dt>{t("Plantable")}</dt><dd>{t(tile.canPlant ? "Yes" : "No")}</dd></div><div><dt>{t("Label")}</dt><dd>{t(tile.label || "None")}</dd></div></dl></div></article>)}
             </div>
           </div>
         )}
@@ -3070,14 +3278,19 @@ export default function GameScreen() {
                       }}
                       data-lawn-row={row}
                       data-lawn-col={col}
-                      disabled={Boolean(statue) && selectedPlant !== "graveBuster" || !tile.canPlant && selectedPlant !== "graveBuster" || currentLevel?.mode === "wall-nut-bowling" && col >= 3}
+                      disabled={!(shovelSelected && tilePlants.length > 0) && (statue?.type === "crater" || Boolean(statue) && selectedPlant !== "graveBuster" || !tile.canPlant && selectedPlant !== "graveBuster") || currentLevel?.mode === "wall-nut-bowling" && col >= 3}
                       aria-label={t(tile.label || "Available lawn tile")}
                       className={`relative min-h-16 overflow-visible p-2 text-left transition ${tile.className} ${currentLevel?.mode === "wall-nut-bowling" && col === 2 ? "bowling-boundary-tile" : ""}`}
                     >
-                      {statue && statue.type !== "grave" && (
+                      {statue && (statue.type === "sunflowerStatue" || statue.type === "sunShroomStatue") && (
                         <div className="absolute inset-0 z-10 pointer-events-none">
                           <img src={statue.type === "sunShroomStatue" ? "/other/sun-shroom-statue.webp" : "/other/sunflower-statue.webp"} alt={t(statue.type === "sunShroomStatue" ? "Sun-shroom statue" : "Sunflower statue")} className="h-full w-full object-contain" />
                           {showDebugHealth && statue.hp !== undefined && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded bg-slate-950/80 px-1 text-[10px] text-white">{t("HP")}: {statue.hp}</span>}
+                        </div>
+                      )}
+                      {statue?.type === "crater" && (
+                        <div className="absolute inset-0 z-10 pointer-events-none">
+                          <Image src={statue.image || "/other/crater.webp"} alt={t("Crater")} width={128} height={128} className="h-full w-full object-cover" unoptimized />
                         </div>
                       )}
                       {statue?.type === "grave" && (
@@ -3096,8 +3309,8 @@ export default function GameScreen() {
                           ? { left: `${(plantIndex % 2) * 50}%`, top: `${Math.floor(plantIndex / 2) * 50}%`, width: "50%", height: "50%" }
                           : spec.puffStack
                             ? { left: "25%", top: "25%", width: "50%", height: "50%" }
-                          : { inset: 0, width: "100%", height: "100%" };
-                        const sleeping = ["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw", "gluttonShroom"].includes(tilePlant.type)
+                            : { inset: 0, width: "100%", height: "100%" };
+                        const sleeping = ["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw", "gluttonShroom", "doomChomper"].includes(tilePlant.type)
                           && tilePlant.sleepingUntil && tilePlant.sleepingUntil > gameTime;
                         const nut = ["wallNut", "peanut", "sunNut", "tallNut", "explodeONut", "frostNut", "fumeNut", "hypnoNut", "miniNutShroom"].includes(tilePlant.type);
                         const stage = getPlantDamageStage(tilePlant.type, tilePlant.hp);
@@ -3112,37 +3325,37 @@ export default function GameScreen() {
                         const sunShroomGrown = tilePlant.type === "sunShroom" && gameTime - tilePlant.plantedAt >= (spec.generationGrowthMs || 100000);
                         const isFumeAnimating = Boolean(spec.fumeAttack && tilePlant.fumeAnimatingUntil && tilePlant.fumeAnimatingUntil > gameTime);
                         return (
-                        <div key={tilePlant.id} className={`plant-idle absolute inset-0 z-10 h-full w-full text-xs text-lime-200 ${fusionTarget ? "plant-fusion-ready" : ""}`}>
-                          <img
-                            src={nut ? getNutDamageImage(tilePlant.type, stage) : getPlantImage(tilePlant.type)}
-                            alt={t(spec.name)}
-                            className={`absolute h-full w-full object-contain ${sleeping ? "plant-sprite-sleeping" : ""}`}
-                            style={{
-                              ...offset,
-                              transform: tilePlant.type === "graveBuster"
-                                ? `translateY(${-30 + graveBusterSink * 25}%) scale(${1 - graveBusterSink * 0.1})`
-                                : sunShroomGrown ? "scale(2)"
-                                : isFumeAnimating ? "scale(0.85)" : tilePlant.jumpStartedAt
-                                ? `translate(${jumpProgress * 50}%, ${-4 * 0.25 * jumpProgress * (1 - jumpProgress) * 100}%) scale(0.85)`
-                                : ["cherryBomb", "sunBomb", "icebergLettuce", "iceShroom", "frozenCherry", "miniIceShroom"].includes(tilePlant.type)
-                                  ? `scale(${0.75 + growth * 0.35})`
-                                  : sleeping ? "scale(1.0, 0.72)"
-                                      : stacked ? "scale(1.0)" : "scale(1.0)",
-                              transition: `transform ${GAME_TICK_MS}ms ease-out, filter ${GAME_TICK_MS}ms ease-out`,
-                            }}
-                            onError={(event) => {
-                              event.currentTarget.remove();
-                              event.currentTarget.nextElementSibling?.classList.remove("hidden");
-                              event.currentTarget.parentElement?.querySelector("[data-image-debug-health]")?.classList.add("hidden");
-                            }}
-                          />
-                          {sleeping && plantIndex === 0 && <span className="plant-sleeping-indicator" aria-label={t("Sleeping")}>Zzz</span>}
-                          <div className="relative z-10 hidden h-full w-full flex-col justify-between border border-lime-500/20 bg-lime-500/10 p-2">
-                            <span>{t(spec.name)}</span>
-                            {showDebugHealth && <span className="text-[11px] text-slate-200">{t("HP")}: {tilePlant.hp}</span>}
+                          <div key={tilePlant.id} className={`plant-idle pointer-events-none absolute inset-0 z-10 h-full w-full text-xs text-lime-200 ${fusionTarget ? "plant-fusion-ready" : ""}`}>
+                            <img
+                              src={nut ? getNutDamageImage(tilePlant.type, stage) : getPlantImage(tilePlant.type)}
+                              alt={t(spec.name)}
+                              className={`absolute h-full w-full object-contain ${sleeping ? "plant-sprite-sleeping" : ""}`}
+                              style={{
+                                ...offset,
+                                transform: tilePlant.type === "graveBuster"
+                                  ? `translateY(${-30 + graveBusterSink * 25}%) scale(${1 - graveBusterSink * 0.1})`
+                                  : sunShroomGrown ? "scale(2)"
+                                    : isFumeAnimating ? "scale(0.85)" : tilePlant.jumpStartedAt
+                                      ? `translate(${jumpProgress * 50}%, ${-4 * 0.25 * jumpProgress * (1 - jumpProgress) * 100}%) scale(0.85)`
+                                      : tilePlant.cherryBombExplodesAt
+                                        ? `scale(${0.75 + growth * 0.35})`
+                                        : sleeping ? "scale(1.0, 0.72)"
+                                          : stacked ? "scale(1.0)" : "scale(1.0)",
+                                transition: `transform ${GAME_TICK_MS}ms ease-out, filter ${GAME_TICK_MS}ms ease-out`,
+                              }}
+                              onError={(event) => {
+                                event.currentTarget.remove();
+                                event.currentTarget.nextElementSibling?.classList.remove("hidden");
+                                event.currentTarget.parentElement?.querySelector("[data-image-debug-health]")?.classList.add("hidden");
+                              }}
+                            />
+                            {sleeping && plantIndex === 0 && <span className="plant-sleeping-indicator" aria-label={t("Sleeping")}>Zzz</span>}
+                            <div className="relative z-10 hidden h-full w-full flex-col justify-between border border-lime-500/20 bg-lime-500/10 p-2">
+                              <span>{t(spec.name)}</span>
+                              {showDebugHealth && <span className="text-[11px] text-slate-200">{t("HP")}: {tilePlant.hp}</span>}
+                            </div>
+                            {showDebugHealth && <span data-image-debug-health className="absolute bottom-0 left-1/2 z-10 -translate-x-1/2 text-[11px] text-slate-200">{tilePlant.hp}</span>}
                           </div>
-                          {showDebugHealth && <span data-image-debug-health className="absolute bottom-0 left-1/2 z-10 -translate-x-1/2 text-[11px] text-slate-200">{tilePlant.hp}</span>}
-                        </div>
                         );
                       })}
                       {tileExplosionEffects.flatMap((effect) => effect.particles.map((particle) => (
@@ -3304,6 +3517,7 @@ export default function GameScreen() {
                         style={{
                           left: `calc(${xRatio * 100}% ${xGapCorrection < 0 ? "-" : "+"} ${Math.abs(xGapCorrection)}px)`,
                           top: `calc(${yRatio * 100}% ${yGapCorrection < 0 ? "-" : "+"} ${Math.abs(yGapCorrection)}px)`,
+                          filter: projectile.visualFilter,
                           transition: `left ${GAME_TICK_MS}ms linear, top ${GAME_TICK_MS}ms linear`,
                         }}
                       />
@@ -3367,13 +3581,13 @@ export default function GameScreen() {
                                   top: "-2%",
                                   transform: `translateX(-50%)${z.hypnotized ? " scaleX(-1)" : ""}`,
                                 }
-                              : {
-                                width: "45%",
-                                height: "45%",
-                                left: z.hypnotized ? "62%" : "38%",
-                                top: "-28%",
-                                transform: `translateX(-50%)${z.hypnotized ? " scaleX(-1)" : ""}`,
-                              }}
+                                : {
+                                  width: "45%",
+                                  height: "45%",
+                                  left: z.hypnotized ? "62%" : "38%",
+                                  top: "-28%",
+                                  transform: `translateX(-50%)${z.hypnotized ? " scaleX(-1)" : ""}`,
+                                }}
                           >
                             <img src={armorImage} alt="" className={`absolute inset-0 h-full w-full origin-bottom object-contain ${armorIsFalling ? "zombie-armor-falling" : ""}`} />
                           </span>
@@ -3485,7 +3699,7 @@ export default function GameScreen() {
                 step="0.1"
                 value={musicVolume}
                 aria-label={t("Music volume")}
-                onChange={(event) => setMusicVolume(Number(event.currentTarget.value))}
+                onChange={(event) => updateMusicVolume(Number(event.currentTarget.value))}
               />
             </label>
             <button
@@ -3500,6 +3714,26 @@ export default function GameScreen() {
           </div>
         </div>
       ) : null}
+
+      {showPlayerDataTransfer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4" role="dialog" aria-modal="true" aria-labelledby="player-data-title">
+          <div className="pause-menu settings-menu">
+            <h2 id="player-data-title">{t("Player Data")}</h2>
+            <p>{t("Export a backup of your progress or import a saved player data file.")}</p>
+            <button type="button" onClick={exportPlayerData}>{t("Export Player Data")}</button>
+            <button type="button" onClick={() => playerDataFileInputRef.current?.click()}>{t("Import Player Data")}</button>
+            <input
+              ref={playerDataFileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={importPlayerData}
+            />
+            <p className="min-h-6 text-sm text-amber-200" role="status" aria-live="polite">{playerDataTransferMessage}</p>
+            <button type="button" onClick={() => setShowPlayerDataTransfer(false)}>{t("Back to main menu")}</button>
+          </div>
+        </div>
+      )}
 
       {(rewardlessTransition || (rewardDrop && (rewardAnimation === "unlocking" || rewardAnimation === "transition"))) && (
         <div className={`reward-white-overlay reward-overlay-${rewardlessTransition ? "empty" : rewardAnimation}`} aria-hidden="true" />

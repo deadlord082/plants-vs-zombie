@@ -2059,6 +2059,10 @@ body {
   background: linear-gradient(135deg, #245b2b, #57534e);
 }
 
+.almanac-tile-swatch.crater {
+  background: linear-gradient(135deg, #3b322d, #70645a);
+}
+
 @keyframes sun-float {
 
   0%,
