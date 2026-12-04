@@ -6,7 +6,8 @@ import type { TerrainTileType } from "../tiles";
 import type { ConveyorConfig, LevelCategory, LevelChallenge, LevelMode, LevelReward, TileObjectPlacement } from "../types";
 
 export interface ZombieSpawn {
-  type: "basic" | "imp" | "cone" | "bucket" | "footballZombie" | "chickenJockeyZombie" | "screenDoorZombie"
+  type: "basic" | "imp" | "cone" | "bucket" | "duckyTubeZombie" | "duckyTubeConeZombie" | "duckyTubeBucketZombie"
+    | "footballZombie" | "chickenJockeyZombie" | "screenDoorZombie"
     | "gargantuar" | "elephant" | "wallNutZombie" | "peashooterZombie" | "horseman" | "undyingWraith" | "poleVaulting";
   count: number;
 }

@@ -1341,7 +1341,11 @@ body {
   padding: 3rem 1.5rem;
   border: 4px solid #5b3820;
   border-radius: 1rem;
-  background: radial-gradient(circle at 50% 35%, rgba(125, 158, 66, 0.55), transparent 23rem), linear-gradient(145deg, #9e6a37, #39251d 72%);
+  background:
+    linear-gradient(rgb(38 32 19 / 55%), rgb(38 32 19 / 72%)),
+    url("/other/menu-bg.webp") center / cover,
+    radial-gradient(circle at 50% 35%, rgba(125, 158, 66, 0.55), transparent 23rem),
+    linear-gradient(145deg, #9e6a37, #39251d 72%);
   box-shadow: inset 0 0 0 3px #d5a15c, 0 0.65rem 0 #22150f;
   text-align: center;
 }
@@ -1912,6 +1916,22 @@ body {
   background: linear-gradient(135deg, #77502e, #432a20);
   box-shadow: 0 0.3rem 0 #2c1b13;
   color: #f7d99a;
+}
+
+.almanac-statistic-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 6rem;
+}
+
+.almanac-statistic-card h3 {
+  margin: 0.25rem 0 0;
+  font-size: 1.05rem;
+}
+
+.almanac-statistic-card strong {
+  color: #fff3bd;
+  font-size: clamp(1.4rem, 3vw, 2rem);
 }
 
 .almanac-art {

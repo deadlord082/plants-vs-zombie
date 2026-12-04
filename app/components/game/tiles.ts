@@ -1,4 +1,4 @@
-export type TerrainTileType = "normal" | "normalDark" | "obstructed";
+export type TerrainTileType = "normal" | "normalDark" | "obstructed" | "water" | "waterUp" | "waterDown";
 export type TileObjectType = "sunflowerStatue" | "sunShroomStatue" | "grave" | "crater";
 export type TileType = TerrainTileType | TileObjectType;
 
@@ -8,6 +8,7 @@ export interface TileDefinition {
   canPlant: boolean;
   className: string;
   description: string;
+  water?: boolean;
   image?: string;
   objectImage?: string;
   label?: string;
@@ -38,6 +39,36 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     description: "An obstructed tile that cannot hold a plant.",
     image: "/other/tile-dark.webp",
     label: "Obstructed",
+  },
+  water: {
+    key: "water",
+    layer: "terrain",
+    canPlant: false,
+    water: true,
+    className: "hover:brightness-110",
+    description: "A water tile. Only aquatic or hovering plants can be planted directly on it.",
+    image: "/other/water.webp",
+    label: "Water",
+  },
+  waterUp: {
+    key: "waterUp",
+    layer: "terrain",
+    canPlant: false,
+    water: true,
+    className: "hover:brightness-110",
+    description: "A water tile. Only aquatic or hovering plants can be planted directly on it.",
+    image: "/other/water-up.webp",
+    label: "Water (upper edge)",
+  },
+  waterDown: {
+    key: "waterDown",
+    layer: "terrain",
+    canPlant: false,
+    water: true,
+    className: "hover:brightness-110",
+    description: "A water tile. Only aquatic or hovering plants can be planted directly on it.",
+    image: "/other/water-down.webp",
+    label: "Water (lower edge)",
   },
   sunflowerStatue: {
     key: "sunflowerStatue",

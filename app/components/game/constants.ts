@@ -22,7 +22,7 @@ export const ICEBERG_LETTUCE_FUSE_MS = 1000;
 export const PROJECTILE_SPEED_PER_TICK = 0.8;
 export const GAME_TICK_MS = 200;
 
-export const BASE_PLANT_TYPES: BasePlantTypeKey[] = ["sunflower", "peaShooter", "wallNut", "chomper", "cherryBomb", "icebergLettuce", "puffShroom", "fumeShroom", "hypnoShroom", "graveBuster", "doomShroom"];
+export const BASE_PLANT_TYPES: BasePlantTypeKey[] = ["sunflower", "peaShooter", "wallNut", "chomper", "cherryBomb", "icebergLettuce", "puffShroom", "fumeShroom", "hypnoShroom", "graveBuster", "doomShroom", "lilyPad"];
 
 export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   sunflower: {
@@ -113,6 +113,11 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     key: "doomShroom", name: "Doom-shroom", hp: 300, cost: 250, rechargeMs: 30000,
     summary: "Explodes after 2 seconds, dealing 1,000 damage in a 5x5 area and leaving a permanent crater.",
     triggerExplosion: true, fuseOnPlant: true, explosionDamage: 1000, explosionRadius: 2, explosionLeavesCrater: true,
+  },
+  lilyPad: {
+    key: "lilyPad", name: "Lily Pad", hp: 300, cost: 50, rechargeMs: 10000,
+    summary: "A 300-HP platform that can only be planted on water. One other plant can be planted on top.",
+    plantImage: "/plants/lily-pad.webp", waterOnly: true, supportsPlantOnTop: true,
   },
   doomflower: {
     key: "doomflower", name: "Doomflower", hp: 300, cost: 0, rechargeMs: 0,
@@ -492,6 +497,7 @@ export interface ZombieSpec {
   attackMs: number;
   damage: number;
   armor: number;
+  waterSlowImmune?: boolean;
 }
 
 export const ZOMBIE_SPECS: Record<string, ZombieSpec> = {
@@ -539,6 +545,42 @@ export const ZOMBIE_SPECS: Record<string, ZombieSpec> = {
     damage: 50,
     armor: 1000,
   },
+  duckyTubeZombie: {
+    key: "duckyTubeZombie",
+    name: "Ducky-tube Zombie",
+    summary: "A basic zombie wearing a ducky tube. It moves normally through water.",
+    coinDropChance: 0.01,
+    hp: ZOMBIE_HP,
+    moveMs: ZOMBIE_MOVE_MS,
+    attackMs: ZOMBIE_ATTACK_MS,
+    damage: 50,
+    armor: 0,
+    waterSlowImmune: true,
+  },
+  duckyTubeConeZombie: {
+    key: "duckyTubeConeZombie",
+    name: "Ducky-tube Conehead Zombie",
+    summary: "A water-proof ducky-tube zombie protected by a cone that absorbs extra damage.",
+    coinDropChance: 0.02,
+    hp: ZOMBIE_HP,
+    moveMs: ZOMBIE_MOVE_MS,
+    attackMs: ZOMBIE_ATTACK_MS,
+    damage: 50,
+    armor: 360,
+    waterSlowImmune: true,
+  },
+  duckyTubeBucketZombie: {
+    key: "duckyTubeBucketZombie",
+    name: "Ducky-tube Buckethead Zombie",
+    summary: "A water-proof ducky-tube zombie protected by a bucket that absorbs heavy damage.",
+    coinDropChance: 0.02,
+    hp: ZOMBIE_HP,
+    moveMs: ZOMBIE_MOVE_MS,
+    attackMs: ZOMBIE_ATTACK_MS,
+    damage: 50,
+    armor: 1000,
+    waterSlowImmune: true,
+  },
   footballZombie: {
     key: "footballZombie",
     name: "Football Zombie",
@@ -582,6 +624,7 @@ export const ZOMBIE_SPECS: Record<string, ZombieSpec> = {
     attackMs: 2000,
     damage: 2000,
     armor: 0,
+    waterSlowImmune: true,
   },
   elephant: {
     key: "elephant",
@@ -593,6 +636,7 @@ export const ZOMBIE_SPECS: Record<string, ZombieSpec> = {
     attackMs: 2000,
     damage: 2000,
     armor: 0,
+    waterSlowImmune: true,
   },
   wallNutZombie: {
     key: "wallNutZombie", name: "Wall-nut Zombie", summary: "A zombie with a Wall-nut's resilience and 2,000 health.", coinDropChance: 0.01,

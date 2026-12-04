@@ -2,35 +2,27 @@
 
 cheat code, iamthelord
 
-choper des vrais assets pour les projectiles des fusions.
 faire un meilleur assets pour le trophy impossible
 ??? rajouter un lawnmower par niveaux qui se déclenche une fois dans la lane perdante.
-??? fix le gargantuars qui est trop large pour tenir sur une lane.
 
-trouvé assets crater , doom-pea-projectile, doom-nut damaged state
-implementé les assets kiki
+trouvé assets doom-pea-projectile, doom-nut damaged state
+choper asset destruction chomp-nut et hypno-nut
 
 ajouter les trucs web pour le référencement + icons etc...
 
-choper asset destruction chomp-nut et hypno-nut
 fix cherry nut pour quelle explose après chaque stade de destruction
 
 modifs le menu principal
-avec les modifications du menu principal mettre une image dans le fond pour le choix des catégories aussi et mettre le bon fond selon si on est dans la catégorie jour, nuit, etc
+
 fusion à regarder sur le wiki de pvz fusion : comet-shroom, cherry pop
-Check aussi pour ajouter doom shroom à obtenir
 
 rajouter des sonds / musiques.
 rajouter des tiles / les utiliser dans les nouveaux niveaux
-rajouter paramètres langues à sauvegarder dans les data du joueurs.
-
-rajouter un système de lock sur l'almanac pour montrer que les plantes unlock.
-rajouter de la vrais herbe pour les tiles.
 rajouter des animations sur les zombie (morts, manger, déplacer).
 
 ---------------- Idee -------------
 
-idée zombie : football zombie, torch zombie
+idée zombie : torch zombie
 et jouer sur les tiles aussi : 
 burn tile -> deal 20 damage every tick (on plants and zombie),
 sun tile -> upgrade sun generated on the tile

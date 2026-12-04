@@ -1,4 +1,4 @@
-export type BasePlantTypeKey = "sunflower" | "peaShooter" | "wallNut" | "chomper" | "cherryBomb" | "icebergLettuce" | "puffShroom" | "fumeShroom" | "hypnoShroom" | "graveBuster" | "doomShroom";
+export type BasePlantTypeKey = "sunflower" | "peaShooter" | "wallNut" | "chomper" | "cherryBomb" | "icebergLettuce" | "puffShroom" | "fumeShroom" | "hypnoShroom" | "graveBuster" | "doomShroom" | "lilyPad";
 export type FusionPlantTypeKey = "peanut" | "sunNut" | "tallNut" | "chompNut" | "explodeONut" | "twinSunflower" | "sunBomb" | "sunChomper" | "sunshooter" | "repeater" | "chompShooter" | "cherryBomber" | "cherryChomper" | "frozenCherry" | "snowPeashooter" | "frostNut" | "sunShroom" | "nibbleShroom" | "peaShroom" | "miniNutShroom" | "miniIceShroom" | "miniHypnoShroom" | "brightShroom" | "gluttonShroom" | "triggerShroom" | "rushShroom" | "fumeNut" | "frostShroom" | "perfumeShroom" | "gloomShroom" | "hypnoChomper" | "hypnoNut" | "hypnoPea" | "cryonicShroom" | "catalystShroom" | "empressShroom" | "iceChomper" | "chomperMaw" | "iceShroom" | "doomflower" | "doomPeaShooter" | "doomChomper" | "doomNut" | "blackCherryBomb" | "apocalypseShroom" | "miniDoomShroom" | "falloutShroom" | "curseShroom";
 export type PlantTypeKey = BasePlantTypeKey | FusionPlantTypeKey;
 export type LevelCategory = "day" | "night" | "pool" | "fog" | "roof" | "mini-game";
@@ -139,6 +139,10 @@ export interface PlantSpec {
   deathExplosionRadius?: number;
   deathExplosionTargetOnly?: boolean;
   deathExplosionLeavesCrater?: boolean;
+  waterOnly?: boolean;
+  aquatic?: boolean;
+  hovering?: boolean;
+  supportsPlantOnTop?: boolean;
 }
 
 export interface PlantInstance {

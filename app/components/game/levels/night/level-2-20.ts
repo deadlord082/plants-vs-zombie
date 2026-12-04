@@ -13,7 +13,7 @@ export const LEVEL_2_20: LevelDefinition = {
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
-  reward: { money: 200 },
+  reward: { money: 200, unlockPlants: ["lilyPad"] },
   tiles: [
     ["normal", "normal", "normal", "normalDark", "normalDark", "normalDark", "normal", "normal"],
     ["normal", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
