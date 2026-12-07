@@ -2416,7 +2416,7 @@ export default function GameScreen() {
       const moved = { ...projectile, x: projectile.x + PROJECTILE_SPEED_PER_TICK };
       if (moved.maxX !== undefined && moved.x > moved.maxX) return acc;
       const blockingStatue = statuesRef.current
-        .filter((statue) => statue.type !== "crater" && statue.row === moved.row && statue.col + 0.8 >= projectile.x && statue.col - 0.3 <= moved.x)
+        .filter((statue) => statue.type !== "grave" && statue.type !== "crater" && statue.row === moved.row && statue.col + 0.8 >= projectile.x && statue.col - 0.3 <= moved.x)
         .sort((a, b) => a.col - b.col)[0];
       if (blockingStatue) {
         const blastDamage = moved.blastDamage || moved.damage;

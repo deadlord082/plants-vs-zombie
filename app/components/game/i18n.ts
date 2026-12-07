@@ -403,7 +403,7 @@ const frenchTranslations: Record<string, string> = {
   "An obstructed tile that cannot hold a plant.": "Une case obstruée où l'on ne peut pas planter.",
   "A sunflower statue blocks planting, zombies, and plant projectiles until destroyed by a Grave Buster.": "Une statue de tournesol bloque les plantations, les zombies et les projectiles jusqu'à sa destruction par un destructeur de tombes.",
   "A Sun-shroom statue blocks planting, zombies, and plant projectiles until destroyed by a Grave Buster.": "Une statue de champi-soleil bloque les plantations, les zombies et les projectiles jusqu'à sa destruction par un destructeur de tombes.",
-  "A gravestone blocks planting and spawns a random zombie during each boss wave until destroyed by a Grave Buster.": "Une pierre tombale bloque les plantations et fait apparaître un zombie aléatoire à chaque vague de boss jusqu'à sa destruction par un destructeur de tombes.",
+  "A gravestone blocks planting and spawns a random zombie during each boss wave until destroyed by a Grave Buster. Plant projectiles pass through it.": "Une pierre tombale bloque les plantations et fait apparaître un zombie aléatoire à chaque vague de boss jusqu'à sa destruction par un destructeur de tombes. Les projectiles des plantes la traversent.",
   "A permanent crater left by a Doom-shroom explosion. Plants cannot be placed here.": "Un cratère permanent laissé par l'explosion d'un champi-doom. Aucune plante ne peut y être placée.",
   "Crater": "Cratère",
   "Explodes after 2 seconds, dealing 1,000 damage in a 5x5 area and leaving a permanent crater.": "Explose après 2 secondes, inflige 1 000 dégâts dans une zone de 5 × 5 et laisse un cratère permanent.",

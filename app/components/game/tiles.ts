@@ -93,7 +93,7 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     layer: "object",
     canPlant: false,
     className: "cursor-not-allowed",
-    description: "A gravestone blocks planting and spawns a random zombie during each boss wave until destroyed by a Grave Buster.",
+    description: "A gravestone blocks planting and spawns a random zombie during each boss wave until destroyed by a Grave Buster. Plant projectiles pass through it.",
     objectImage: "/other/grave1.webp",
     label: "Gravestone",
   },
