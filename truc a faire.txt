@@ -6,6 +6,7 @@ faire un meilleur assets pour le trophy impossible
 ??? rajouter un lawnmower par niveaux qui se déclenche une fois dans la lane perdante.
 
 trouvé assets doom-pea-projectile, doom-nut damaged state
+fix taille et roulement des projectiles de peanut et chomper pea
 choper asset destruction chomp-nut et hypno-nut
 
 ajouter les trucs web pour le référencement + icons etc...

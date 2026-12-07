@@ -6,7 +6,7 @@ export const LEVEL_2_4: LevelDefinition = {
   unlockAfterLevelId: 203,
   mode: "conveyor",
   conveyor: {
-    spawnIntervalMs: 4000,
+    spawnIntervalMs: 8000,
     capacity: 20,
     plants: [
       { type: "chomper", chance: 15, maxCount: 12 },

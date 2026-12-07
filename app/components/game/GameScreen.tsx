@@ -252,6 +252,7 @@ interface RewardDrop {
   kind: "plant" | "money" | "glove";
   plantKey?: PlantTypeKey;
   value?: number;
+  image?: string;
   x: number;
   y: number;
 }
@@ -1026,8 +1027,18 @@ export default function GameScreen() {
     }
     const alreadyCompleted = playerDataRef.current.completedLevels.includes(levelId);
     if (alreadyCompleted) {
+      const replayReward = 20;
+      const nextData = { ...playerDataRef.current, money: playerDataRef.current.money + replayReward };
+      playerDataRef.current = nextData;
+      setPlayerData(nextData);
+      setRewardDrop({
+        kind: "money",
+        value: replayReward,
+        image: "/other/gold-coin.webp",
+        x: lastDefeatedZombie?.x ?? getGridCols(currentLevelRef.current) - 0.5,
+        y: lastDefeatedZombie ? lastDefeatedZombie.row + 0.35 : getGridRows(currentLevelRef.current) / 2,
+      });
       setPhase("complete");
-      setRewardlessReady(true);
       return;
     }
     if (!alreadyCompleted) {
@@ -1322,7 +1333,7 @@ export default function GameScreen() {
   const startDefense = () => {
     const level = currentLevelRef.current;
     if (!level || level.mode !== "prepare-defense" || !isDefensePlanning) return;
-    const startedAt = currentTime();
+    const startedAt = gameTime;
     spawnScheduleRef.current.nextRegularSpawn = startedAt + level.initialDelayMs;
     nextSkySunAtRef.current = level.skySunIntervalMs ? startedAt + level.skySunIntervalMs : 0;
     setPlantReadyState({
@@ -1551,7 +1562,7 @@ export default function GameScreen() {
   };
 
   useEffect(() => {
-    if (phase !== "playing" || gameOver || isPaused || introTextIndex !== null || challengeBriefingOpen || readyCountdownIndex !== null) {
+    if (phase !== "playing" || gameOver || isPaused || introTextIndex !== null || challengeBriefingOpen || readyCountdownIndex !== null || isDefensePlanning) {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -1568,7 +1579,7 @@ export default function GameScreen() {
         clearInterval(intervalRef.current);
       }
     };
-  }, [phase, gameOver, isPaused, introTextIndex, challengeBriefingOpen, readyCountdownIndex]);
+  }, [phase, gameOver, isPaused, introTextIndex, challengeBriefingOpen, readyCountdownIndex, isDefensePlanning]);
 
   useEffect(() => {
     if (phase !== "playing" || isPaused || introTextIndex === null || currentLevel === null) return;
@@ -1652,7 +1663,7 @@ export default function GameScreen() {
   }, [phase, shovelSelected, gloveSelected, playerData.gloveUnlocked, gloveReadyAt, gameTime]);
 
   useEffect(() => {
-    if (phase !== "playing" || currentLevel === null || isPaused || introTextIndex !== null || challengeBriefingOpen || readyCountdownIndex !== null) return;
+    if (phase !== "playing" || currentLevel === null || isPaused || introTextIndex !== null || challengeBriefingOpen || readyCountdownIndex !== null || isDefensePlanning) return;
 
     const now = gameTime;
     const gridCols = getGridCols(currentLevel);
@@ -1980,9 +1991,27 @@ export default function GameScreen() {
       queuedPlantExplosions.push(explosion);
     };
     const damagePlant = (plant: PlantInstance, damage: number, attackerZombieId?: string) => {
-      const nextHp = Math.max(0, plant.hp - damage);
-      trackTickStatistic("damageTaken", Math.min(damage, plant.hp));
+      const actualDamage = Math.min(Math.max(0, damage), plant.hp);
+      const nextHp = Math.max(0, plant.hp - actualDamage);
+      trackTickStatistic("damageTaken", actualDamage);
       const spec = PLANT_SPECS[plant.type];
+      let sunNutDamageProgress = plant.sunNutDamageProgress;
+      if (plant.type === "sunNut") {
+        const previousProgress = sunNutDamageProgress || 0;
+        sunNutDamageProgress = previousProgress + actualDamage;
+        const sunDropsEarned = Math.floor(sunNutDamageProgress / 1000) - Math.floor(previousProgress / 1000);
+        for (let index = 0; index < sunDropsEarned; index += 1) {
+          trackTickStatistic("sunProduced", 100);
+          nextSuns.push({
+            id: createId(),
+            row: plant.row,
+            x: plant.col + 0.5,
+            y: plant.row + 0.25,
+            value: 100,
+            expiresAt: now + SUN_LIFETIME_MS,
+          });
+        }
+      }
       if (plant.type === "explodeONut" && getNutDamageStage(plant.hp) !== getNutDamageStage(nextHp)) {
         queuePlantExplosion({ row: plant.row, col: plant.col, damage: 1000, radius: 1 });
       }
@@ -2004,7 +2033,19 @@ export default function GameScreen() {
           targetZombieId: spec.deathExplosionTargetOnly ? attackerZombieId : undefined,
         });
       }
-      return { ...plant, hp: nextHp };
+      return { ...plant, hp: nextHp, sunNutDamageProgress };
+    };
+    const dropProjectileSun = (projectile: Projectile, row: number, x: number) => {
+      if (!projectile.sunOnHit) return;
+      trackTickStatistic("sunProduced", projectile.sunOnHit);
+      nextSuns.push({
+        id: createId(),
+        row,
+        x,
+        y: row + 0.35,
+        value: projectile.sunOnHit,
+        expiresAt: now + SUN_LIFETIME_MS,
+      });
     };
     const runQueuedPlantExplosions = () => {
       for (const explosion of queuedPlantExplosions) {
@@ -2031,7 +2072,7 @@ export default function GameScreen() {
         const frozen = inBlast && plantSpec.freezeDurationMs
           ? { ...zombie, frozenUntil: Math.max(zombie.frozenUntil || 0, now + plantSpec.freezeDurationMs) }
           : zombie;
-        return inBlast ? markDamage(frozen, blastDamage, cherryBomb.type === "sunBomb" ? 25 : 0) : zombie;
+        return inBlast ? markDamage(frozen, blastDamage, cherryBomb.type === "sunBomb" ? 50 : 0) : zombie;
       });
       if (plantSpec.waveDelayMs) {
         zombieSpawnBlockedUntilRef.current = Math.max(zombieSpawnBlockedUntilRef.current, now + plantSpec.waveDelayMs);
@@ -2081,10 +2122,9 @@ export default function GameScreen() {
         const verticalDelta = targetY - startY;
         const gravity = (4 * (verticalDelta + 2 * peakHeight)) / (arcDurationMs * arcDurationMs);
         const velocityY = -(verticalDelta + 4 * peakHeight) / arcDurationMs;
-        const generatedSun = plant.type === "twinSunflower" ? 125
-          : plant.type === "sunShroom" && now - plant.plantedAt >= (plantSpec.generationGrowthMs || 100000)
-            ? plantSpec.generationGrowthAmount || 50
-            : plantSpec.generateAmount || 50;
+        const generatedSun = plant.type === "sunShroom" && now - plant.plantedAt >= (plantSpec.generationGrowthMs || 100000)
+          ? plantSpec.generationGrowthAmount || 50
+          : plantSpec.generateAmount || 50;
         trackTickStatistic("sunProduced", generatedSun);
         nextSuns.push({
           id: createId(),
@@ -2122,11 +2162,14 @@ export default function GameScreen() {
         const anyAhead = nextZombies.some(
           (z) => !z.hypnotized && z.row === plant.row && z.x > plant.col && z.x <= maxX && z.x >= 0 && z.hp > 0
         ) || statuesRef.current.some((statue) => statue.type !== "grave" && statue.type !== "crater" && statue.row === plant.row && statue.col > plant.col && statue.col <= maxX);
+        const sunshooterShotCount = plant.type === "sunshooter" ? ((plant.sunshooterShotCount || 0) % 7) + 1 : 0;
+        const isSunshooterBonusShot = plant.type === "sunshooter" && sunshooterShotCount === 7;
         if (anyAhead) {
           const shots = Array.from({ length: plantSpec.shotsPerBurst || 1 }, (_, index): Projectile => ({
             id: createId(), row: plant.row, x: plant.col + 0.5, visualY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
-            damage: plantSpec.projectileDamage || plantSpec.damage || 20, pierces: plantSpec.pierces === true,
-            image: plantSpec.projectileImage, blastDamage: plantSpec.projectileBlastDamage,
+            damage: (plantSpec.projectileDamage || plantSpec.damage || 20) * (isSunshooterBonusShot ? 2 : 1), pierces: plantSpec.pierces === true,
+            sunOnHit: isSunshooterBonusShot ? 25 : undefined, sizePx: isSunshooterBonusShot ? 30 : undefined,
+            image: isSunshooterBonusShot ? "/other/sun.webp" : plantSpec.projectileImage, blastDamage: plantSpec.projectileBlastDamage,
             blastRadius: plantSpec.projectileBlastRadius, launchAt: now + index * (plantSpec.shotDelayMs || 0),
             freezeDurationMs: plantSpec.freezeOnHit ? plantSpec.freezeDurationMs : undefined,
             maxX, hypnotizeChance: plantSpec.hypnotizeChance,
@@ -2137,6 +2180,7 @@ export default function GameScreen() {
         return {
           ...plant,
           nextShotAt: plant.nextShotAt + interval,
+          sunshooterShotCount: plant.type === "sunshooter" && anyAhead ? sunshooterShotCount : plant.sunshooterShotCount,
         };
       }
 
@@ -2377,14 +2421,16 @@ export default function GameScreen() {
           return acc;
         }
       } else {
+        const projectilePathMin = Math.min(projectile.x, moved.x);
+        const projectilePathMax = Math.max(projectile.x, moved.x);
         const hitPlant = nextPlants
           .filter((plant) => plant.row === moved.row
-            && Math.abs(moved.x - (plant.col + 0.5)) <= PLANT_HITBOX_HALF_WIDTH)
-          .sort((first, second) => Math.abs(first.col + 0.5 - moved.x) - Math.abs(second.col + 0.5 - moved.x))[0];
+            && projectilePathMax >= plant.col + 0.5 - PLANT_HITBOX_HALF_WIDTH
+            && projectilePathMin <= plant.col + 0.5 + PLANT_HITBOX_HALF_WIDTH)
+          .sort((first, second) => Math.abs(first.col + 0.5 - projectile.x) - Math.abs(second.col + 0.5 - projectile.x))[0];
         if (hitPlant) {
-          trackTickStatistic("damageTaken", Math.min(moved.damage, hitPlant.hp));
           nextPlants = nextPlants.map((plant) => plant.id === hitPlant.id
-            ? { ...plant, hp: Math.max(0, plant.hp - moved.damage) }
+            ? damagePlant(plant, moved.damage)
             : plant);
           return acc;
         }
@@ -2419,6 +2465,7 @@ export default function GameScreen() {
         .filter((statue) => statue.type !== "grave" && statue.type !== "crater" && statue.row === moved.row && statue.col + 0.8 >= projectile.x && statue.col - 0.3 <= moved.x)
         .sort((a, b) => a.col - b.col)[0];
       if (blockingStatue) {
+        dropProjectileSun(moved, blockingStatue.row, blockingStatue.col + 0.5);
         const blastDamage = moved.blastDamage || moved.damage;
         const blastRadius = moved.blastRadius || 0;
         damageStatuesInArea(blockingStatue.row, blockingStatue.col, blastRadius, blastDamage);
@@ -2441,6 +2488,7 @@ export default function GameScreen() {
         .sort((a, b) => a.x - b.x);
 
       if (hitZombies.length > 0) {
+        dropProjectileSun(moved, hitZombies[0].row, hitZombies[0].x);
         if (moved.blastDamage && moved.blastRadius) {
           const blastCenter = hitZombies[0];
           createCherryExplosionEffect(blastCenter.row, blastCenter.x);
@@ -3227,7 +3275,26 @@ export default function GameScreen() {
                   const disabled = !ready || !enoughSun;
                   const coolDown = Math.max(0, Math.ceil((plantReady[plantKey] - gameTime) / 1000));
                   return (
-                    <button key={plantKey} type="button" aria-label={`${t(spec.name)}, ${t("costs")} ${spec.cost} ${t("sun")}`} onClick={() => { setSelectedPlant(plantKey); setShovelSelected(false); setGloveSelected(false); setMovingPlantId(null); }} className={`seed-slot ${selectedPlant === plantKey && !shovelSelected && !gloveSelected ? "selected" : ""} ${disabled ? "unavailable" : ""}`}>
+                    <button
+                      key={plantKey}
+                      type="button"
+                      draggable={!disabled}
+                      aria-label={`${t(spec.name)}, ${t("costs")} ${spec.cost} ${t("sun")}`}
+                      onClick={() => {
+                        setSelectedPlant(plantKey);
+                        setShovelSelected(false);
+                        setGloveSelected(false);
+                        setMovingPlantId(null);
+                      }}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = "copy";
+                        setSelectedPlant(plantKey);
+                        setShovelSelected(false);
+                        setGloveSelected(false);
+                        setMovingPlantId(null);
+                      }}
+                      className={`seed-slot ${selectedPlant === plantKey && !shovelSelected && !gloveSelected ? "selected" : ""} ${disabled ? "unavailable" : ""}`}
+                    >
                       <img src={getPlantImage(spec.key)} alt="" />
                       <span>{spec.cost}</span>
                       {!ready && <small>{coolDown}s</small>}
@@ -3302,6 +3369,11 @@ export default function GameScreen() {
                     <button
                       key={tileKey(row, col)}
                       type="button"
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        handlePlacePlant(row, col);
+                      }}
                       onClick={(event) => {
                         if (gloveSelected || suppressNextTileClickRef.current) {
                           event.preventDefault();
@@ -3521,7 +3593,7 @@ export default function GameScreen() {
                     <span className="reward-card">
                       <img
                         src={rewardDrop.kind === "money"
-                          ? "/other/money-bag.webp"
+                          ? rewardDrop.image || "/other/money-bag.webp"
                           : rewardDrop.kind === "glove"
                             ? "/other/glove.webp"
                             : getPlantImage(rewardDrop.plantKey || "peaShooter")}
@@ -3562,6 +3634,8 @@ export default function GameScreen() {
                         style={{
                           left: `${xRatio * 100}%`,
                           top: `${yRatio * 100}%`,
+                          width: `${projectile.sizePx || 20}px`,
+                          height: `${projectile.sizePx || 20}px`,
                           filter: projectile.visualFilter,
                           transition: `left ${GAME_TICK_MS}ms linear, top ${GAME_TICK_MS}ms linear`,
                         }}

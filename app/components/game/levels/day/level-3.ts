@@ -14,11 +14,11 @@ export const LEVEL_3: LevelDefinition = {
   musicTrack: "/sound/day.mp3",
   reward: { unlockPlants: ["wallNut"] },
   tiles: [
-    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normal"],
+    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
-    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normal"],
+    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
-    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normal"],
+    ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
   ],
   // Each wave batch spawns together; boss waves use the boss spawn timing.

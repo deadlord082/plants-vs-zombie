@@ -14,7 +14,7 @@ export const LEVEL_2_3: LevelDefinition = {
   backgroundImage: "/other/bg-night.webp",
   musicTrack: "/sound/night.mp3",
   challenges: [
-    { type: "maxSunSpent", amount: 1500 },
+    { type: "maxSunSpent", amount: 2500 },
   ],
   reward: { money: 200 },
   tiles: [

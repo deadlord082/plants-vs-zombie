@@ -45,7 +45,7 @@ export const LEVEL_test: LevelDefinition = {
   ],
   // Each wave batch spawns together; boss waves use the boss spawn timing.
   waves: [
-    { zombies: [{ type: "gargantuar", count: 1 }] },
+    { zombies: [{ type: "peashooterZombie", count: 2 }] },
     // { zombies: [{ type: "chickenJockeyZombie", count: 1 }] },
     // { zombies: [{ type: "screenDoorZombie", count: 1 }] },
     // { zombies: [{ type: "undyingWraith", count: 1 }] },

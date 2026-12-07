@@ -26,7 +26,9 @@ export const LEVEL_2_6: LevelDefinition = {
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
   ],
   waves: [
-    { zombies: [{ type: "basic", count: 5 }, { type: "cone", count: 2 }] },
+    { zombies: [{ type: "basic", count: 2 }] },
+    { zombies: [{ type: "screenDoorZombie", count: 1 }] },
+    { zombies: [{ type: "basic", count: 2 }, { type: "cone", count: 2 }] },
     { zombies: [{ type: "basic", count: 4 }, { type: "bucket", count: 1 }, { type: "poleVaulting", count: 2 }] },
     { zombies: [{ type: "basic", count: 5 }, { type: "cone", count: 5 }, { type: "undyingWraith", count: 5 }], bossWaves: true },
     { zombies: [{ type: "basic", count: 5 }, { type: "screenDoorZombie", count: 4 }, { type: "undyingWraith", count: 2 }] },

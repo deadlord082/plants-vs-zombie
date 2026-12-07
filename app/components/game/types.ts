@@ -173,6 +173,8 @@ export interface PlantInstance {
   cherryBombExplodesAt?: number;
   sunIntervalMs?: number; // randomized sun generation interval
   shootIntervalMs?: number; // randomized attack interval
+  sunNutDamageProgress?: number;
+  sunshooterShotCount?: number;
   pendingShots?: number;
   nextPendingShotAt?: number;
   nextSunValue?: number;
@@ -241,6 +243,8 @@ export interface Projectile {
   blastDamage?: number;
   blastRadius?: number;
   sunOnKill?: number;
+  sunOnHit?: number;
+  sizePx?: number;
   launchAt?: number;
   freezeDurationMs?: number;
   maxX?: number;

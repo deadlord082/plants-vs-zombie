@@ -9,14 +9,14 @@ export const ZOMBIE_ATTACK_MS = 1000;
 export const SUNFLOWER_GENERATION_MS = 30000;
 export const SUNFLOWER_FIRST_BURST_MS = 10000;
 export const SUN_LIFETIME_MS = 15000;
-export const SKY_SUN_VALUE = 25;
+export const SKY_SUN_VALUE = 50;
 export const SUN_FALL_SPEED_TILES_PER_MS = 0.003;
 export const SKY_SUN_FALL_SPEED_TILES_PER_MS = SUN_FALL_SPEED_TILES_PER_MS / 4;
 export const SUNFLOWER_ARC_DURATION_MS = 1400;
 export const SUNFLOWER_ARC_HEIGHT_TILES = 0.275;
 export const PEASHOOTER_SHOOT_MS = 1500;
 export const CHOMPER_BITE_MS = 1500;
-export const CHOMPER_SLEEP_MS = 20000;
+export const CHOMPER_SLEEP_MS = 30000;
 export const CHERRY_BOMB_FUSE_MS = 2000;
 export const ICEBERG_LETTUCE_FUSE_MS = 1000;
 export const PROJECTILE_SPEED_PER_TICK = 0.8;
@@ -31,8 +31,8 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     hp: 300,
     cost: 50,
     rechargeMs: 5000,
-    summary: "Generates sun every 30s after the first burst at 10s.",
-    generateAmount: 50,
+    summary: "Generates 25 sun every 30s after the first burst at 10s.",
+    generateAmount: 25,
     generateMs: SUNFLOWER_GENERATION_MS,
     firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
   },
@@ -197,10 +197,10 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     hp: 4000,
     cost: 0,
     rechargeMs: 0,
-    generateAmount: 50,
+    generateAmount: 25,
     generateMs: SUNFLOWER_GENERATION_MS,
     firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
-    summary: "A Wall-nut fused with a Sunflower. It generates sun like a Sunflower.",
+    summary: "A Wall-nut fused with a Sunflower. It generates 25 sun every 30 seconds and drops 100 sun for every 1,000 HP lost.",
     fusionOf: ["sunflower", "wallNut"],
   },
   tallNut: {
@@ -237,25 +237,25 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   },
   twinSunflower: {
     key: "twinSunflower", name: "Twin Sunflower", hp: 300, cost: 0, rechargeMs: 0,
-    summary: "A Sunflower fused with another Sunflower. It produces 125 sun every 30 seconds.",
-    generateAmount: 50, generateMs: SUNFLOWER_GENERATION_MS, firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
+    summary: "A Sunflower fused with another Sunflower. It produces 75 sun every 30 seconds.",
+    generateAmount: 75, generateMs: SUNFLOWER_GENERATION_MS, firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
     fusionOf: ["sunflower", "sunflower"],
   },
   sunBomb: {
     key: "sunBomb", name: "Sun Bomb", hp: 300, cost: 0, rechargeMs: 0,
-    summary: "A Sunflower fused with a Cherry Bomb. Zombies killed by its blast become 25 sun.",
+    summary: "A Sunflower fused with a Cherry Bomb. Zombies killed by its blast become 50 sun.",
     damage: 1000, triggerExplosion: true, fuseOnPlant: true, explosionDamage: 1000, explosionRadius: 1,
     fusionOf: ["sunflower", "cherryBomb"],
   },
   sunChomper: {
     key: "sunChomper", name: "Sun Chomper", hp: 300, cost: 0, rechargeMs: 0,
-    summary: "A Sunflower fused with a Chomper. It produces 50 sun after eating a zombie.",
-    damage: 40, shootMs: PEASHOOTER_SHOOT_MS, bonusSunOnEat: 50, fusionOf: ["sunflower", "chomper"],
+    summary: "A Sunflower fused with a Chomper. It produces 100 sun after eating a zombie.",
+    damage: 40, shootMs: PEASHOOTER_SHOOT_MS, bonusSunOnEat: 100, fusionOf: ["sunflower", "chomper"],
   },
   sunshooter: {
     key: "sunshooter", name: "Sunshooter", hp: 300, cost: 0, rechargeMs: 0,
-    summary: "A Sunflower fused with a Pea Shooter. It produces sun and fires peas.",
-    damage: 20, shootMs: PEASHOOTER_SHOOT_MS, generateAmount: 50, generateMs: SUNFLOWER_GENERATION_MS,
+    summary: "A Sunflower fused with a Pea Shooter. It produces 25 sun every 30 seconds. Every seventh shot deals 40 damage and drops 25 sun on impact.",
+    damage: 20, shootMs: PEASHOOTER_SHOOT_MS, generateAmount: 25, generateMs: SUNFLOWER_GENERATION_MS,
     firstBurstMs: SUNFLOWER_FIRST_BURST_MS, fusionOf: ["sunflower", "peaShooter"],
   },
   repeater: {
@@ -306,9 +306,9 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   },
   sunShroom: {
     key: "sunShroom", name: "Sun-shroom", hp: 80, cost: 0, rechargeMs: 0,
-    summary: "A Puff-shroom-sized sun producer. It gives 25 sun per burst, increasing to 50 after 100 seconds.",
-    generateAmount: 25, generateMs: SUNFLOWER_GENERATION_MS, firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
-    generationGrowthMs: 100000, generationGrowthAmount: 50, puffStack: true, plantImage: "/plants/sun-shroom.webp",
+    summary: "A Puff-shroom-sized sun producer. It gives 10 sun per burst, increasing to 25 after 100 seconds.",
+    generateAmount: 10, generateMs: SUNFLOWER_GENERATION_MS, firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
+    generationGrowthMs: 100000, generationGrowthAmount: 25, puffStack: true, plantImage: "/plants/sun-shroom.webp",
     fusionOf: ["puffShroom", "sunflower"],
   },
   nibbleShroom: {
@@ -342,8 +342,8 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   },
   brightShroom: {
     key: "brightShroom", name: "Bright-shroom", hp: 300, cost: 0, rechargeMs: 0,
-    summary: "Produces 200 sun every 45 seconds, with its first burst after 10 seconds.",
-    generateAmount: 200, generateMs: 45000, firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
+    summary: "Produces 125 sun every 45 seconds, with its first burst after 10 seconds.",
+    generateAmount: 125, generateMs: 45000, firstBurstMs: SUNFLOWER_FIRST_BURST_MS,
     plantImage: "/plants/bright-shroom.png", fusionOf: ["fumeShroom", "sunflower"],
   },
   gluttonShroom: {

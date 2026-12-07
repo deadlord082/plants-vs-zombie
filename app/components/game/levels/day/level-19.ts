@@ -5,7 +5,7 @@ export const LEVEL_19: LevelDefinition = {
     category: "day",
     unlockAfterLevelId: 18,
     mode: "prepare-defense",
-    initialSun: 5000,
+    initialSun: 4000,
     title: "Full Arsenal",
     description: "Bring a complete five-plant loadout and test every fusion family.",
     initialDelayMs: 10000,
