@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_16: LevelDefinition = {
   id: 216,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 215,
   initialSun: 150,
   title: "Elephantine Assault",

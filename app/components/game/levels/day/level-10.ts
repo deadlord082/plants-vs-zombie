@@ -1,6 +1,7 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_10: LevelDefinition = {
+  isNight: false,
     id: 10,
     unlockAfterLevelId: 9,
     title: "Gargantuar's Yard",

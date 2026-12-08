@@ -1,6 +1,7 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_test: LevelDefinition = {
+  isNight: false,
   id: 99999,
   category: "mini-game",
   // mode: "wall-nut-bowling",

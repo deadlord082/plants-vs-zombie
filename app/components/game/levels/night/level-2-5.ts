@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_5: LevelDefinition = {
   id: 205,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 204,
   initialSun: 150,
   title: "Behind the Screen",

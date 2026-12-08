@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_13: LevelDefinition = {
   id: 213,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 212,
   initialSun: 150,
   title: "The Haunted Gauntlet",

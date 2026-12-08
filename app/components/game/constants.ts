@@ -90,27 +90,32 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   },
   puffShroom: {
     key: "puffShroom", name: "Puff-shroom", hp: 80, cost: 0, rechargeMs: 5000,
+    dayCost: 25, nightPlant: true,
     summary: "A free short-range shooter. Its spores reach up to three tiles and deal 5 damage.",
     damage: 5, shootMs: PEASHOOTER_SHOOT_MS, projectileImage: "/plants/spore2.webp",
     projectileRange: 3, puffStack: true,
   },
   fumeShroom: {
     key: "fumeShroom", name: "Fume-shroom", hp: 300, cost: 125, rechargeMs: 10000,
+    nightPlant: true,
     summary: "Fires every 2 seconds, damaging all zombies from its tile through five tiles ahead.",
     damage: 30, shootMs: 2000, fumeAttack: true, fumeAttackRange: 5, animationDurationMs: 500,
   },
   hypnoShroom: {
     key: "hypnoShroom", name: "Hypno-shroom", hp: 300, cost: 100, rechargeMs: 10000,
+    nightPlant: true,
     summary: "Converts a zombie that bites it into an ally, unless that attack destroys it.",
     hypnotizeOnBite: true,
   },
   graveBuster: {
     key: "graveBuster", name: "Grave Buster", hp: 300, cost: 50, rechargeMs: 15000,
+    nightPlant: true,
     summary: "Consumes a statue or gravestone over five seconds. It can only be planted on an obstacle.",
     plantImage: "/plants/grave-buster.webp",
   },
   doomShroom: {
     key: "doomShroom", name: "Doom-shroom", hp: 300, cost: 250, rechargeMs: 30000,
+    nightPlant: true,
     summary: "Explodes after 2 seconds, dealing 1,000 damage in a 5x5 area and leaving a permanent crater.",
     triggerExplosion: true, fuseOnPlant: true, explosionDamage: 1000, explosionRadius: 2, explosionLeavesCrater: true,
   },
@@ -272,9 +277,9 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
   },
   cherryBomber: {
     key: "cherryBomber", name: "Cherry Bomber", hp: 300, cost: 0, rechargeMs: 0,
-    summary: "A Pea Shooter fused with a Cherry Bomb. It fires Cherry Bomber projectiles that blast for 20 damage.",
+    summary: "A Pea Shooter fused with a Cherry Bomb. It fires Cherry Bomber projectiles that blast for 10 damage.",
     damage: 20, shootMs: PEASHOOTER_SHOOT_MS, projectileImage: "/plants/cherry-bomber-projectile.webp",
-    projectileBlastDamage: 20, projectileBlastRadius: 1, fusionOf: ["peaShooter", "cherryBomb"],
+    projectileBlastDamage: 10, projectileBlastRadius: 1, fusionOf: ["peaShooter", "cherryBomb"],
   },
   cherryChomper: {
     key: "cherryChomper", name: "Cherry Chomper", hp: 300, cost: 0, rechargeMs: 0,
@@ -435,6 +440,12 @@ export const PLANT_SPECS: Record<PlantTypeKey, PlantSpec> = {
     plantImage: "/plants/chomper_maw.webp", fusionOf: ["chomper", "chomper"],
   },
 };
+
+export function getPlantCost(plantType: PlantTypeKey, isNight: boolean): number {
+  const spec = PLANT_SPECS[plantType];
+  if (!spec.nightPlant || isNight) return spec.cost;
+  return spec.dayCost ?? spec.cost * 2;
+}
 
 export const FUSION_RECIPES: Record<string, PlantTypeKey> = {
   "peaShooter+wallNut": "peanut",

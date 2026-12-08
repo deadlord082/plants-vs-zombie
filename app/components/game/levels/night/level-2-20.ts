@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_20: LevelDefinition = {
   id: 220,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 219,
   initialSun: 150,
   title: "The Final Night: All-Out Assault",

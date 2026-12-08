@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_4: LevelDefinition = {
   id: 204,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 203,
   mode: "conveyor",
   conveyor: {

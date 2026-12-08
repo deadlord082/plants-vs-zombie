@@ -22,6 +22,7 @@ export interface LevelDefinition {
   mode?: LevelMode;
   conveyor?: ConveyorConfig;
   category?: LevelCategory;
+  isNight: boolean;
   unlockAfterLevelId?: number;
   title: string;
   description: string;
@@ -51,6 +52,7 @@ export interface CompiledLevelConfig {
   mode: LevelMode;
   conveyor?: ConveyorConfig;
   category: LevelCategory;
+  isNight: boolean;
   unlockAfterLevelId?: number;
   title: string;
   description: string;

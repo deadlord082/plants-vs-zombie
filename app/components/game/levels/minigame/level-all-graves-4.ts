@@ -1,6 +1,7 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_all_graves_4: LevelDefinition = {
+  isNight: true,
   id: 1005,
   category: "mini-game",
   unlockAfterLevelId: 1004,

@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_15: LevelDefinition = {
   id: 215,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 214,
   mode: "prepare-defense",
   initialSun: 8000,

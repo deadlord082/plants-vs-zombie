@@ -3,6 +3,7 @@ import type { LevelDefinition } from "../types";
 export const LEVEL_2_11: LevelDefinition = {
   id: 211,
   category: "night",
+  isNight: true,
   unlockAfterLevelId: 210,
   initialSun: 150,
   title: "Ironclad Night",

@@ -1,6 +1,7 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_TUTO: LevelDefinition = {
+  isNight: false,
   id: 0,
   title: "The First Sprout",
   description: "Learn the rhythm of planting, collecting sun, and defending one lane.",

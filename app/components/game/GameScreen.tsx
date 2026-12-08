@@ -26,6 +26,7 @@ import {
   CHOMPER_SLEEP_MS,
   BASE_PLANT_TYPES,
   FUSION_RECIPES,
+  getPlantCost,
 } from "./constants";
 import { getCompiledLevel } from "./levels";
 import type {
@@ -1336,6 +1337,7 @@ export default function GameScreen() {
     if (tilePlants.length > 0 && isGraveBuster) return;
     const now = gameTime;
     const spec = PLANT_SPECS[selectedPlant];
+    const plantCost = getPlantCost(selectedPlant, level.isNight);
     const isConveyor = level.mode === "conveyor";
     const skipsSunCost = isConveyor;
     const skipsRecharge = isConveyor || isDefensePlanning;
@@ -1343,7 +1345,7 @@ export default function GameScreen() {
       ? conveyorCardsRef.current.find((entry) => entry.id === selectedConveyorCardId)
       : undefined;
     if (isConveyor && (!selectedCard || selectedCard.type !== selectedPlant)) return;
-    if (!skipsSunCost && sunRef.current < spec.cost) return;
+    if (!skipsSunCost && sunRef.current < plantCost) return;
     if (!skipsRecharge && isBasePlantType(selectedPlant) && plantReadyRef.current[selectedPlant] > now) return;
 
     let nextPlants = plantsRef.current.slice();
@@ -1385,9 +1387,9 @@ export default function GameScreen() {
     if (selectedPlant === "graveBuster") playSound("graveBuster");
     updatePlayerStatistics({ plantsPlanted: 1 });
     if (!skipsSunCost) {
-      setSunState(sunRef.current - spec.cost);
-      challengeRunRef.current.sunSpent += spec.cost;
-      updatePlayerStatistics({ sunSpent: spec.cost });
+      setSunState(sunRef.current - plantCost);
+      challengeRunRef.current.sunSpent += plantCost;
+      updatePlayerStatistics({ sunSpent: plantCost });
     }
     if (isBasePlantType(selectedPlant)) challengeRunRef.current.usedPlants.add(selectedPlant);
     if (isDefensePlanning && isBasePlantType(selectedPlant)) defensePlantTypesRef.current.add(selectedPlant);
@@ -3363,12 +3365,13 @@ export default function GameScreen() {
               <div className="plant-choice-grid">
                 {playerData.unlockedPlants.map((plantKey) => {
                   const spec = PLANT_SPECS[plantKey];
+                  const plantCost = getPlantCost(plantKey, currentLevel.isNight);
                   const selected = selectedLoadout.includes(plantKey);
                   const disabledByChallenge = requiredLoadoutPlants.length > 0 && !requiredLoadoutPlants.includes(plantKey);
                   return (
                     <button key={plantKey} type="button" onClick={() => toggleLoadoutPlant(plantKey)} disabled={disabledByChallenge} className={`plant-choice ${selected ? "selected" : ""} ${disabledByChallenge ? "unavailable" : ""}`} aria-pressed={selected}>
                       <div className="plant-choice-image"><img src={getPlantImage(plantKey)} alt="" /></div>
-                      <div><h3>{t(spec.name)}</h3><p>{spec.cost} {t("sun")}</p></div>
+                      <div><h3>{t(spec.name)}</h3><p>{plantCost} {t("sun")}</p></div>
                       <span className="plant-choice-check">{selected ? "✓" : "+"}</span>
                     </button>
                   );
@@ -3424,8 +3427,9 @@ export default function GameScreen() {
               ) : !["conveyor", "wall-nut-bowling"].includes(currentLevel?.mode || "") ? <div className="seed-tray" aria-label={t("Seed packet selection")} style={{ gridTemplateColumns: `repeat(${playerData.seedBankSize}, minmax(3rem, 4.4rem))` }}>
                 {selectedLoadout.map((plantKey) => {
                   const spec = PLANT_SPECS[plantKey];
+                  const plantCost = getPlantCost(plantKey, currentLevel?.isNight ?? false);
                   const ready = plantReady[plantKey] <= gameTime;
-                  const enoughSun = sun >= spec.cost;
+                  const enoughSun = sun >= plantCost;
                   const disabled = !ready || !enoughSun;
                   const coolDown = Math.max(0, Math.ceil((plantReady[plantKey] - gameTime) / 1000));
                   return (
@@ -3433,7 +3437,7 @@ export default function GameScreen() {
                       key={plantKey}
                       type="button"
                       draggable={!disabled}
-                      aria-label={`${t(spec.name)}, ${t("costs")} ${spec.cost} ${t("sun")}`}
+                      aria-label={`${t(spec.name)}, ${t("costs")} ${plantCost} ${t("sun")}`}
                       onClick={() => {
                         setSelectedPlant(plantKey);
                         setShovelSelected(false);
@@ -3450,7 +3454,7 @@ export default function GameScreen() {
                       className={`seed-slot ${selectedPlant === plantKey && !shovelSelected && !gloveSelected ? "selected" : ""} ${disabled ? "unavailable" : ""}`}
                     >
                       <img src={getPlantImage(spec.key)} alt="" />
-                      <span>{spec.cost}</span>
+                      <span>{plantCost}</span>
                       {!ready && <small>{coolDown}s</small>}
                     </button>
                   );

@@ -1,6 +1,7 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_4: LevelDefinition = {
+  isNight: false,
     id: 4,
     unlockAfterLevelId: 3,
     title: "Conehead Crossing",

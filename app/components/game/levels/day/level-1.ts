@@ -1,6 +1,7 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_1: LevelDefinition = {
+  isNight: false,
   id: 1,
   unlockAfterLevelId: 0,
   title: "Three-Lane Lawn",

@@ -44,6 +44,7 @@ export interface LevelConfig {
   mode: LevelMode;
   conveyor?: ConveyorConfig;
   category: LevelCategory;
+  isNight: boolean;
   unlockAfterLevelId?: number;
   title: string;
   description: string;
@@ -82,6 +83,8 @@ export interface PlantSpec {
   name: string;
   hp: number;
   cost: number;
+  dayCost?: number;
+  nightPlant?: boolean;
   rechargeMs: number;
   summary: string;
   damage?: number;
