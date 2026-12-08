@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_15: LevelDefinition = {
-  id: 2015,
+  id: 215,
   category: "night",
-  unlockAfterLevelId: 2014,
+  unlockAfterLevelId: 214,
   mode: "prepare-defense",
   initialSun: 8000,
   title: "The Elephant in the Graveyard",
@@ -20,7 +20,7 @@ export const LEVEL_2_15: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night.mp3",
   reward: { unlockPlants: ["doomShroom"] },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

@@ -11,7 +11,7 @@ export const LEVEL_9: LevelDefinition = {
     waveSpawnIntervalMs: 800,
     skySunIntervalMs: 10000,
     backgroundImage: "/other/bg-day.webp",
-    musicTrack: "/sound/day.mp3",
+    musicTrack: "/sound/music/day.mp3",
     reward: { unlockPlants: ["cherryBomb"] },
     tiles: [
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

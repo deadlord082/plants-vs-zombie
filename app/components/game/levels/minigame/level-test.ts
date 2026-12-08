@@ -22,7 +22,7 @@ export const LEVEL_test: LevelDefinition = {
   initialSun: 5000,
   skySunIntervalMs: 1000,
   backgroundImage: "/other/bg-day.webp",
-  musicTrack: "/sound/day.mp3",
+  musicTrack: "/sound/music/day.mp3",
   gloveRechargeMs: 0,
   // challenges: [
   //   { type: "produceSun", amount: 50 },

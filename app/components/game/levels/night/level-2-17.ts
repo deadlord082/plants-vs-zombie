@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_17: LevelDefinition = {
-  id: 2017,
+  id: 217,
   category: "night",
-  unlockAfterLevelId: 2016,
+  unlockAfterLevelId: 216,
   initialSun: 150,
   title: "Behind a Wall of Screens",
   description: "Huge swarms of Screen Door zombies crowd the lawn, arriving with little time between waves.",
@@ -15,7 +15,7 @@ export const LEVEL_2_17: LevelDefinition = {
   betweenWaveDelayMs: 1500,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

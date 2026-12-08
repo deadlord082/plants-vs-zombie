@@ -175,6 +175,7 @@ export interface PlantInstance {
   shootIntervalMs?: number; // randomized attack interval
   sunNutDamageProgress?: number;
   sunshooterShotCount?: number;
+  hasGrown?: boolean;
   pendingShots?: number;
   nextPendingShotAt?: number;
   nextSunValue?: number;
@@ -245,6 +246,7 @@ export interface Projectile {
   sunOnKill?: number;
   sunOnHit?: number;
   sizePx?: number;
+  impactExplosionSound?: "cherryBombExplosion" | "doomshroomExplosion" | "icebergLettuceExplosion";
   launchAt?: number;
   freezeDurationMs?: number;
   maxX?: number;

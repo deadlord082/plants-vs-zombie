@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_20: LevelDefinition = {
-  id: 2020,
+  id: 220,
   category: "night",
-  unlockAfterLevelId: 2019,
+  unlockAfterLevelId: 219,
   initialSun: 150,
   title: "The Final Night: All-Out Assault",
   description: "Face every zombie type in an escalating gauntlet, ending with a colossal Elephant and Gargantuar boss wave.",
@@ -12,7 +12,7 @@ export const LEVEL_2_20: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/ultimate_battle.mp3",
   reward: { money: 200, unlockPlants: ["lilyPad"] },
   tiles: [
     ["normal", "normal", "normal", "normalDark", "normalDark", "normalDark", "normal", "normal"],

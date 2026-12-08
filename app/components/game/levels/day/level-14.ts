@@ -23,7 +23,7 @@ export const LEVEL_14: LevelDefinition = {
     waveSpawnIntervalMs: 800,
     // skySunIntervalMs: 9000,
     backgroundImage: "/other/bg-day.webp",
-    musicTrack: "/sound/day.mp3",
+    musicTrack: "/sound/music/loonbloon.mp3",
     reward: { money: 150 },
     tiles: [
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

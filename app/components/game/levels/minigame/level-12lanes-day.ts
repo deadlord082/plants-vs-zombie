@@ -11,7 +11,7 @@ export const LEVEL_12Lanes_day: LevelDefinition = {
   waveSpawnIntervalMs: 850,
   skySunIntervalMs: 9000,
   backgroundImage: "/other/bg-day.webp",
-  musicTrack: "/sound/day.mp3",
+  musicTrack: "/sound/music/day.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

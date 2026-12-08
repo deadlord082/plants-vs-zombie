@@ -12,7 +12,7 @@ export const LEVEL_2_6: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night.mp3",
   challenges: [
     { type: "maxPlantsLost", amount: 2 },
   ],

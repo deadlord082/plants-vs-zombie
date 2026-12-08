@@ -12,7 +12,7 @@ export const LEVEL_20: LevelDefinition = {
     waveSpawnIntervalMs: 700,
     skySunIntervalMs: 8000,
     backgroundImage: "/other/bg-day.webp",
-    musicTrack: "/sound/day.mp3",
+    musicTrack: "/sound/music/ultimate_battle.mp3",
     reward: { unlockPlants: ["puffShroom"] },
     tiles: [
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

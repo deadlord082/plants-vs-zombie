@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_19: LevelDefinition = {
-  id: 2019,
+  id: 219,
   category: "night",
-  unlockAfterLevelId: 2018,
+  unlockAfterLevelId: 218,
   initialSun: 150,
   title: "Buckets and Behemoths",
   description: "Survive ten Bucketheads, then face wave after wave of Gargantuars and Elephants.",
@@ -23,7 +23,7 @@ export const LEVEL_2_19: LevelDefinition = {
   betweenWaveDelayMs: 6000,
   waveSpawnIntervalMs: 200,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/loonbloon.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

@@ -17,7 +17,7 @@ export const LEVEL_8: LevelDefinition = {
         { type: "usePlant", plants: ["peaShooter", "wallNut", "chomper"] },
     ],
     backgroundImage: "/other/bg-day.webp",
-    musicTrack: "/sound/day.mp3",
+    musicTrack: "/sound/music/loonbloon.mp3",
     reward: { money: 100 },
     tiles: [
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

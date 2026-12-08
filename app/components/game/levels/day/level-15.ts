@@ -12,7 +12,7 @@ export const LEVEL_15: LevelDefinition = {
     waveSpawnIntervalMs: 800,
     skySunIntervalMs: 9000,
     backgroundImage: "/other/bg-day.webp",
-    musicTrack: "/sound/day.mp3",
+    musicTrack: "/sound/music/day.mp3",
     reward: { unlockPlants: ["icebergLettuce"] },
     tiles: [
         ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

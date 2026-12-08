@@ -77,6 +77,7 @@ const frenchTranslations: Record<string, string> = {
   English: "Anglais",
   French: "Français",
   "Music volume": "Volume de la musique",
+  "Sound effects volume": "Volume des effets sonores",
   "Player Data": "Données du joueur",
   "Export Player Data": "Exporter les données du joueur",
   "Import Player Data": "Importer les données du joueur",

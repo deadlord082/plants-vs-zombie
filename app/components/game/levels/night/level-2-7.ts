@@ -13,7 +13,7 @@ export const LEVEL_2_7: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/loonbloon.mp3",
   challenges: [
     { type: "usePlant", plants: ["peaShooter", "wallNut", "chomper", "cherryBomb", "icebergLettuce", "graveBuster", "puffShroom", "fumeShroom"] },
   ],

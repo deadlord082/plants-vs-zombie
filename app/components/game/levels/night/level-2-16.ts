@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_16: LevelDefinition = {
-  id: 2016,
+  id: 216,
   category: "night",
-  unlockAfterLevelId: 2015,
+  unlockAfterLevelId: 215,
   initialSun: 150,
   title: "Elephantine Assault",
   description: "The Elephant and Gargantuar join forces in two punishing boss waves.",
@@ -12,7 +12,7 @@ export const LEVEL_2_16: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night_2.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

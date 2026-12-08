@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_14: LevelDefinition = {
-  id: 2014,
+  id: 214,
   category: "night",
-  unlockAfterLevelId: 2013,
+  unlockAfterLevelId: 213,
   mode: "wall-nut-bowling",
   conveyor: {
     spawnIntervalMs: 5000,
@@ -23,7 +23,7 @@ export const LEVEL_2_14: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/loonbloon.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

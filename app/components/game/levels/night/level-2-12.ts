@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_12: LevelDefinition = {
-  id: 2012,
+  id: 212,
   category: "night",
-  unlockAfterLevelId: 2011,
+  unlockAfterLevelId: 211,
   initialSun: 150,
   title: "Chicken Jockey Stampede",
   description: "Fast chicken jockeys race across the lawn alongside screen-door and football zombies.",
@@ -17,7 +17,7 @@ export const LEVEL_2_12: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

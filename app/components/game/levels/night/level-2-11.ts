@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_11: LevelDefinition = {
-  id: 2011,
+  id: 211,
   category: "night",
-  unlockAfterLevelId: 2010,
+  unlockAfterLevelId: 210,
   initialSun: 150,
   title: "Ironclad Night",
   description: "Football zombies lead a growing armored assault, joined by wraiths and screen-door zombies.",
@@ -12,7 +12,7 @@ export const LEVEL_2_11: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night_2.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],

@@ -1,9 +1,9 @@
 import type { LevelDefinition } from "../types";
 
 export const LEVEL_2_18: LevelDefinition = {
-  id: 2018,
+  id: 218,
   category: "night",
-  unlockAfterLevelId: 2017,
+  unlockAfterLevelId: 217,
   initialSun: 150,
   title: "Night of the Fast Dead",
   description: "A relentless rush of Pole Vaulting, Chicken Jockey, Horseman, Football, and Elephant zombies.",
@@ -15,7 +15,7 @@ export const LEVEL_2_18: LevelDefinition = {
   betweenWaveDelayMs: 3000,
   waveSpawnIntervalMs: 800,
   backgroundImage: "/other/bg-night.webp",
-  musicTrack: "/sound/night.mp3",
+  musicTrack: "/sound/music/night_2.mp3",
   reward: { money: 200 },
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
