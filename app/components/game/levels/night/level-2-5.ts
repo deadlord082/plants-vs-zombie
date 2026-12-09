@@ -33,7 +33,9 @@ export const LEVEL_2_5: LevelDefinition = {
     { row: 5, col: 3, type: "grave" },
   ],
   waves: [
+    { zombies: [{ type: "basic", count: 1 }] },
     { zombies: [{ type: "screenDoorZombie", count: 1 }] },
+    { zombies: [{ type: "basic", count: 2 }] },
     { zombies: [{ type: "undyingWraith", count: 3 }] },
     { zombies: [{ type: "basic", count: 4 }, { type: "undyingWraith", count: 2 }] },
     { zombies: [{ type: "basic", count: 5 }, { type: "screenDoorZombie", count: 3 }, { type: "undyingWraith", count: 5 }], bossWaves: true },

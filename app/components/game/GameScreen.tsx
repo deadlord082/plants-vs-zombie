@@ -151,6 +151,14 @@ const getPlantDamageStage = (plantType: PlantTypeKey, hp: number) =>
   plantType === "tallNut" || plantType === "fumeNut"
     ? hp <= 2000 ? 2 : hp <= 4000 ? 1 : 0
     : getNutDamageStage(hp);
+const SLEEPING_PLANT_TYPES: PlantTypeKey[] = [
+  "chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper",
+  "iceChomper", "chomperMaw", "gluttonShroom", "doomChomper",
+];
+const NUT_PLANT_TYPES: PlantTypeKey[] = [
+  "wallNut", "peanut", "sunNut", "tallNut", "explodeONut", "frostNut", "fumeNut",
+  "hypnoNut", "miniNutShroom",
+];
 
 const getZombieArmorImage = (zombieType: string, armor: number, armorBrokenAt?: number, now = Date.now()) => {
   const armorType = getZombieArmorType(zombieType);
@@ -460,10 +468,12 @@ export default function GameScreen() {
   const [phase, setPhase] = useState<GamePhase>("menu");
   const [selectedPlant, setSelectedPlant] = useState<PlantTypeKey | null>(null);
   const [selectedConveyorCardId, setSelectedConveyorCardId] = useState<string | null>(null);
+  const [placementPreviewTile, setPlacementPreviewTile] = useState<{ row: number; col: number } | null>(null);
   const [conveyorCards, setConveyorCards] = useState<ConveyorCard[]>([]);
   const [bowlingNuts, setBowlingNuts] = useState<BowlingNut[]>([]);
   const [isDefensePlanning, setIsDefensePlanning] = useState(false);
   const [selectedLoadout, setSelectedLoadout] = useState<BasePlantTypeKey[]>([]);
+  const [lastLoadout, setLastLoadout] = useState<BasePlantTypeKey[]>([]);
   const [almanacCategory, setAlmanacCategory] = useState<AlmanacCategory>("plants");
   const [almanacPlantKey, setAlmanacPlantKey] = useState<BasePlantTypeKey | null>(null);
   const [almanacReturnPhase, setAlmanacReturnPhase] = useState<"menu" | "playing">("menu");
@@ -924,6 +934,7 @@ export default function GameScreen() {
       ?.filter((challenge): challenge is Extract<LevelChallenge, { type: "usePlant" }> => challenge.type === "usePlant")
       .map((challenge) => challenge.plants) || [];
     if (usesLoadout && requiredPlantSets.some((plantSet) => !plantSet.some((plant) => selectedLoadout.includes(plant)))) return;
+    if (usesLoadout) setLastLoadout(selectedLoadout);
     const now = currentTime();
     spawnScheduleRef.current = {
       nextRegularSpawn: now + currentLevelRef.current.initialDelayMs,
@@ -967,6 +978,33 @@ export default function GameScreen() {
       if (current.length >= playerDataRef.current.seedBankSize) return current;
       return [...current, plantKey];
     });
+  };
+
+  const restoreLastLoadout = () => {
+    const level = currentLevelRef.current;
+    if (!level || lastLoadout.length === 0) return;
+    const requiredPlantSets = level.challenges
+      ?.filter((challenge): challenge is Extract<LevelChallenge, { type: "usePlant" }> => challenge.type === "usePlant")
+      .map((challenge) => challenge.plants) || [];
+    const unlockedPlants = new Set(playerDataRef.current.unlockedPlants);
+    const challengePlants = new Set(requiredPlantSets.flat());
+    const restoredLoadout: BasePlantTypeKey[] = [];
+
+    for (const plantSet of requiredPlantSets) {
+      const requiredPlant = plantSet.find((plant) => lastLoadout.includes(plant) && unlockedPlants.has(plant))
+        || plantSet.find((plant) => unlockedPlants.has(plant));
+      if (requiredPlant && !restoredLoadout.includes(requiredPlant)) restoredLoadout.push(requiredPlant);
+    }
+
+    for (const plant of lastLoadout) {
+      const allowedByChallenge = requiredPlantSets.length === 0 || challengePlants.has(plant);
+      if (unlockedPlants.has(plant) && allowedByChallenge && !restoredLoadout.includes(plant)
+        && restoredLoadout.length < playerDataRef.current.seedBankSize) {
+        restoredLoadout.push(plant);
+      }
+    }
+
+    setSelectedLoadout(restoredLoadout.slice(0, playerDataRef.current.seedBankSize));
   };
 
   const selectShovel = () => {
@@ -1817,6 +1855,7 @@ export default function GameScreen() {
     let nextPlants = plantsRef.current.slice();
     let nextZombies = zombiesRef.current.slice();
     let nextProjectiles = projectilesRef.current.slice();
+    const newlyLaunchedProjectileIds = new Set<string>();
     let nextZombieProjectiles = zombieProjectilesRef.current.slice();
     const tickStatistics: PlayerStatistics = { ...DEFAULT_PLAYER_STATISTICS };
     const recordedPlantLossIds = new Set<string>();
@@ -2360,6 +2399,7 @@ export default function GameScreen() {
             freezeDurationMs: plantSpec.freezeOnHit ? plantSpec.freezeDurationMs : undefined,
             maxX, hypnotizeChance: plantSpec.hypnotizeChance,
           }));
+          shots.forEach((shot) => newlyLaunchedProjectileIds.add(shot.id));
           nextProjectiles = [...nextProjectiles, ...shots];
         }
         const interval = plant.shootIntervalMs || ((plantSpec.shootMs || PEASHOOTER_SHOOT_MS) * (plantSpec.fireRateMultiplier || 1));
@@ -2509,6 +2549,7 @@ export default function GameScreen() {
             damage: plantSpec.eatProjectileDamage || 80, pierces: false,
             image: plantSpec.eatProjectileImage,
           };
+          newlyLaunchedProjectileIds.add(shot.id);
           nextProjectiles = [...nextProjectiles, shot];
           return {
             ...plant,
@@ -2634,6 +2675,10 @@ export default function GameScreen() {
 
     // Move projectiles forward but do not affect zombies (zombies don't interact with grid)
     nextProjectiles = nextProjectiles.reduce<Projectile[]>((acc, projectile) => {
+      if (newlyLaunchedProjectileIds.has(projectile.id)) {
+        acc.push(projectile);
+        return acc;
+      }
       if (projectile.visualOnly) {
         const expiresAt = projectile.expiresAt || now;
         if (now >= expiresAt) return acc;
@@ -2652,7 +2697,10 @@ export default function GameScreen() {
         acc.push(projectile);
         return acc;
       }
-      const moved = { ...projectile, x: projectile.x + PROJECTILE_SPEED_PER_TICK };
+      const launchProgress = projectile.launchAt
+        ? Math.min(1, Math.max(0, (now - projectile.launchAt) / GAME_TICK_MS))
+        : 1;
+      const moved = { ...projectile, x: projectile.x + PROJECTILE_SPEED_PER_TICK * launchProgress };
       if (moved.maxX !== undefined && moved.x > moved.maxX) return acc;
       const blockingStatue = statuesRef.current
         .filter((statue) => statue.type !== "grave" && statue.type !== "crater" && statue.row === moved.row && statue.col + 0.8 >= projectile.x && statue.col - 0.3 <= moved.x)
@@ -3204,6 +3252,139 @@ export default function GameScreen() {
   const requiredLoadoutPlantSets = currentLevel?.challenges
     ?.filter((challenge): challenge is Extract<LevelChallenge, { type: "usePlant" }> => challenge.type === "usePlant")
     .map((challenge) => challenge.plants) || [];
+  const getPlacementPreviewTypes = (plantType: PlantTypeKey, row: number, col: number): PlantTypeKey[] => {
+    const level = currentLevel;
+    if (!level || ["conveyor", "wall-nut-bowling"].includes(level.mode)) return [];
+    if (sun < getPlantCost(plantType, level.isNight)
+      || (isBasePlantType(plantType) && !isDefensePlanning && plantReady[plantType] > gameTime)) return [];
+
+    const tilePlants = plants.filter((plant) => plant.row === row && plant.col === col);
+    const statue = statues.find((item) => item.row === row && item.col === col);
+    const isGraveBuster = plantType === "graveBuster";
+    if (statue?.type === "crater" || (statue && !isGraveBuster)
+      || (isGraveBuster && (!statue || tilePlants.length > 0))) return [];
+
+    const terrain = getTileDefinition(level.tiles[row]?.[col] || "normal");
+    const isWaterTile = terrain.water === true;
+    const platformPlant = tilePlants.find((plant) => supportsPlantOnTop(plant.type));
+    const plantsAbovePlatform = tilePlants.filter((plant) => !supportsPlantOnTop(plant.type));
+    const canPlaceOnWater = isWaterTile
+      && ((tilePlants.length === 0 && canPlantDirectlyOnWater(plantType))
+        || (platformPlant && !supportsPlantOnTop(plantType) && plantsAbovePlatform.length <= 1));
+    if ((PLANT_SPECS[plantType].waterOnly && !isWaterTile)
+      || (isWaterTile && !canPlaceOnWater)
+      || (!isWaterTile && tilePlants.some((plant) => supportsPlantOnTop(plant.type)))
+      || (!statue && !terrain.canPlant && !isGraveBuster && !canPlaceOnWater)
+      || (isGraveBuster && !statue)) return [];
+
+    if (platformPlant) {
+      if (plantsAbovePlatform.length === 0) return [plantType];
+      if (plantsAbovePlatform.length !== 1) return [];
+      const partner = plantsAbovePlatform[0].type;
+      const fusionType = PLANT_SPECS[partner].puffStack
+        ? getPuffFusionType(partner, plantType)
+        : getFusionType(partner, plantType);
+      return fusionType ? [fusionType] : [];
+    }
+
+    if (plantsAbovePlatform.length === 0) return [plantType];
+    const allPuffShrooms = plantsAbovePlatform.every((plant) => PLANT_SPECS[plant.type].puffStack);
+    if (PLANT_SPECS[plantType].puffStack && allPuffShrooms) {
+      return plantsAbovePlatform.length < 4 ? [plantType] : [];
+    }
+    if (allPuffShrooms) {
+      return plantsAbovePlatform
+        .map((plant) => getPuffFusionType(plant.type, plantType))
+        .filter((type): type is PlantTypeKey => type !== null);
+    }
+    if (plantsAbovePlatform.length === 1) {
+      const fusionType = getFusionType(plantsAbovePlatform[0].type, plantType);
+      return fusionType ? [fusionType] : [];
+    }
+    return [];
+  };
+  const getGlovePreviewTypes = (movingPlant: PlantInstance, row: number, col: number): PlantTypeKey[] => {
+    const level = currentLevel;
+    if (!level || gloveReadyAt > gameTime || ["conveyor", "wall-nut-bowling"].includes(level.mode)) return [];
+    const sourcePlants = PLANT_SPECS[movingPlant.type].puffStack
+      ? plants.filter((plant) => plant.row === movingPlant.row && plant.col === movingPlant.col
+        && PLANT_SPECS[plant.type].puffStack)
+      : [movingPlant];
+    const sourceIds = new Set(sourcePlants.map((plant) => plant.id));
+    const destinationCellPlants = plants.filter((plant) => plant.row === row && plant.col === col && !sourceIds.has(plant.id));
+    const destinationPlatform = destinationCellPlants.find((plant) => supportsPlantOnTop(plant.type));
+    const destinationPlants = destinationCellPlants.filter((plant) => !supportsPlantOnTop(plant.type));
+    const obstacle = statues.some((item) => item.row === row && item.col === col);
+    const terrain = getTileDefinition(level.tiles[row]?.[col] || "normal");
+    const isWaterTile = terrain.water === true;
+    const plantsAbovePlatform = destinationPlants;
+    const waterPlacementAllowed = isWaterTile
+      && ((destinationCellPlants.length === 0 && canPlantDirectlyOnWater(movingPlant.type))
+        || (destinationPlatform && !supportsPlantOnTop(movingPlant.type)
+          && (plantsAbovePlatform.length <= 1
+            || plantsAbovePlatform.every((plant) => PLANT_SPECS[plant.type].puffStack))));
+    if (obstacle || (PLANT_SPECS[movingPlant.type].waterOnly && !isWaterTile)
+      || (!isWaterTile && !terrain.canPlant && destinationCellPlants.length === 0)
+      || (isWaterTile && !waterPlacementAllowed)) return [];
+
+    if (destinationPlatform) {
+      if (sourcePlants.length !== 1) return [];
+      if (destinationPlants.length === 0) return sourcePlants.map((plant) => plant.type);
+      const puffDestinations = destinationPlants.filter((plant) => PLANT_SPECS[plant.type].puffStack);
+      if (!PLANT_SPECS[movingPlant.type].puffStack && puffDestinations.length > 0) {
+        return puffDestinations
+          .map((plant) => getPuffFusionType(movingPlant.type, plant.type))
+          .filter((type): type is PlantTypeKey => type !== null);
+      }
+      if (destinationPlants.length !== 1) return [];
+      const partner = destinationPlants[0].type;
+      const fusionType = PLANT_SPECS[partner].puffStack
+        ? getPuffFusionType(movingPlant.type, partner)
+        : getFusionType(movingPlant.type, partner);
+      return fusionType ? [fusionType] : [];
+    }
+
+    if (destinationPlants.length === 0) return sourcePlants.map((plant) => plant.type);
+    const hasPuffDestination = destinationPlants.some((plant) => PLANT_SPECS[plant.type].puffStack);
+    if (hasPuffDestination && sourcePlants.length === 1 && !PLANT_SPECS[movingPlant.type].puffStack) {
+      return destinationPlants
+        .filter((plant) => PLANT_SPECS[plant.type].puffStack)
+        .map((plant) => getPuffFusionType(movingPlant.type, plant.type))
+        .filter((type): type is PlantTypeKey => type !== null);
+    }
+    if (hasPuffDestination) {
+      const unusedDestinations = new Set(destinationPlants.map((plant) => plant.id));
+      const outputTypes: PlantTypeKey[] = [];
+      let fusedAny = false;
+      for (const source of sourcePlants) {
+        const destination = destinationPlants.find((plant) =>
+          unusedDestinations.has(plant.id) && getPuffFusionType(source.type, plant.type) !== null);
+        if (!destination) {
+          outputTypes.push(source.type);
+          continue;
+        }
+        const fusionType = getPuffFusionType(source.type, destination.type);
+        if (fusionType) {
+          outputTypes.push(fusionType);
+          fusedAny = true;
+          unusedDestinations.delete(destination.id);
+        }
+      }
+      return fusedAny ? outputTypes : [];
+    }
+    if (destinationPlants.length === 1 && sourcePlants.length > 1) {
+      const destination = destinationPlants[0];
+      const compatibleTypes = sourcePlants.map((plant) => getPuffFusionType(plant.type, destination.type));
+      if (compatibleTypes.every((type) => type === null)) return [];
+      return compatibleTypes.filter((type): type is PlantTypeKey => type !== null)
+        .concat(sourcePlants.filter((_, index) => compatibleTypes[index] === null).map((plant) => plant.type));
+    }
+    if (destinationPlants.length === 1) {
+      const fusionType = getFusionType(movingPlant.type, destinationPlants[0].type);
+      return fusionType ? [fusionType] : [];
+    }
+    return [];
+  };
 
   const zombiesSent = spawnedZombieCount;
   let zombiesBeforeWave = 0;
@@ -3412,7 +3593,11 @@ export default function GameScreen() {
                   <h2>{t(currentLevel.title)}</h2>
                   <p>{t(currentLevel.description)}</p>
                 </div>
-                <div className="loadout-heading-actions"><button type="button" onClick={() => setPhase("level-select")} className="text-button">{t("Back")}</button><div className="loadout-count">{selectedLoadout.length} / {playerData.seedBankSize}</div></div>
+                <div className="loadout-heading-actions flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={restoreLastLoadout} disabled={lastLoadout.length === 0} className="text-button disabled:cursor-not-allowed disabled:opacity-50">{t("Reload last loadout")}</button>
+                  <button type="button" onClick={() => setPhase("level-select")} className="text-button">{t("Back")}</button>
+                  <div className="loadout-count">{selectedLoadout.length} / {playerData.seedBankSize}</div>
+                </div>
               </div>
               <div className="plant-choice-grid">
                 {playerData.unlockedPlants.map((plantKey) => {
@@ -3432,7 +3617,18 @@ export default function GameScreen() {
               <div className="loadout-seed-preview" style={{ gridTemplateColumns: `repeat(${playerData.seedBankSize}, minmax(3rem, 4.5rem))` }}>
                 {Array.from({ length: playerData.seedBankSize }).map((_, index) => {
                   const plantKey = selectedLoadout[index];
-                  return <div key={`preview-${index}`} className={`preview-slot ${plantKey ? "filled" : ""}`}>{plantKey && <img src={getPlantImage(plantKey)} alt={PLANT_SPECS[plantKey].name} />}</div>;
+                  return plantKey
+                    ? <button
+                      key={`preview-${index}`}
+                      type="button"
+                      className="preview-slot filled"
+                      aria-label={t("Remove {plant} from loadout", { plant: t(PLANT_SPECS[plantKey].name) })}
+                      title={t("Remove {plant} from loadout", { plant: t(PLANT_SPECS[plantKey].name) })}
+                      onClick={() => setSelectedLoadout((current) => current.filter((plant) => plant !== plantKey))}
+                    >
+                      <img src={getPlantImage(plantKey)} alt="" />
+                    </button>
+                    : <div key={`preview-${index}`} className="preview-slot" />;
                 })}
               </div>
             </section>
@@ -3547,12 +3743,15 @@ export default function GameScreen() {
               </div>
             )}
 
-            <div className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-900/90 p-4 shadow-xl">
+            <div className="lawn-frame rounded-3xl border border-slate-700 bg-slate-900/90 p-4 shadow-xl">
               <div
                 className={`relative grid gap-0 bg-slate-950 p-1 sm:p-2 ${shovelSelected ? "shovel-cursor" : gloveSelected ? "glove-cursor" : ""}`}
                 onPointerMove={(event) => setToolCursorPosition({ x: event.clientX, y: event.clientY })}
                 onPointerUp={handleGloveBoardPointerUp}
-                onPointerLeave={() => setToolCursorPosition(null)}
+                onPointerLeave={() => {
+                  setToolCursorPosition(null);
+                  setPlacementPreviewTile(null);
+                }}
                 onClick={startRewardlessTransition}
                 style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
               >
@@ -3574,15 +3773,32 @@ export default function GameScreen() {
                         && plantsAbovePlatform.length <= 1));
                   const tileExplosionEffects = explosionEffects.filter((effect) =>
                     effect.row === row && Math.floor(effect.col) === col);
+                  const isPlacementPreviewTile = placementPreviewTile?.row === row && placementPreviewTile.col === col;
+                  const previewPlantTypes = isPlacementPreviewTile
+                    ? gloveSelected && movingPlant
+                      ? getGlovePreviewTypes(movingPlant, row, col)
+                      : selectedPlant && !shovelSelected && !gloveSelected
+                        ? getPlacementPreviewTypes(selectedPlant, row, col)
+                        : []
+                    : [];
 
                   return (
                     <button
                       key={tileKey(row, col)}
                       type="button"
-                      onDragOver={(event) => event.preventDefault()}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        setPlacementPreviewTile({ row, col });
+                      }}
+                      onDragEnter={() => setPlacementPreviewTile({ row, col })}
                       onDrop={(event) => {
                         event.preventDefault();
                         handlePlacePlant(row, col);
+                      }}
+                      onPointerEnter={() => {
+                        if ((selectedPlant && !shovelSelected && !gloveSelected) || (gloveSelected && movingPlant)) {
+                          setPlacementPreviewTile({ row, col });
+                        }
                       }}
                       onClick={(event) => {
                         if (gloveSelected || suppressNextTileClickRef.current) {
@@ -3641,9 +3857,9 @@ export default function GameScreen() {
                           : spec.puffStack
                             ? { left: "25%", top: "25%", width: "50%", height: "50%" }
                             : { inset: 0, width: "100%", height: "100%" };
-                        const sleeping = ["chomper", "chompNut", "sunChomper", "chompShooter", "cherryChomper", "hypnoChomper", "iceChomper", "chomperMaw", "gluttonShroom", "doomChomper"].includes(tilePlant.type)
+                        const sleeping = SLEEPING_PLANT_TYPES.includes(tilePlant.type)
                           && tilePlant.sleepingUntil && tilePlant.sleepingUntil > gameTime;
-                        const nut = ["wallNut", "peanut", "sunNut", "tallNut", "explodeONut", "frostNut", "fumeNut", "hypnoNut", "miniNutShroom"].includes(tilePlant.type);
+                        const nut = NUT_PLANT_TYPES.includes(tilePlant.type);
                         const stage = getPlantDamageStage(tilePlant.type, tilePlant.hp);
                         const bombFuse = tilePlant.type === "icebergLettuce" || tilePlant.type === "iceShroom" || tilePlant.type === "frozenCherry" || tilePlant.type === "miniIceShroom" ? (tilePlant.type === "miniIceShroom" ? 400 : ICEBERG_LETTUCE_FUSE_MS) : CHERRY_BOMB_FUSE_MS;
                         const growth = tilePlant.cherryBombExplodesAt
@@ -3687,6 +3903,28 @@ export default function GameScreen() {
                             </div>
                             {showDebugHealth && <span data-image-debug-health className="absolute bottom-0 left-1/2 z-10 -translate-x-1/2 text-[11px] text-slate-200">{tilePlant.hp}</span>}
                           </div>
+                        );
+                      })}
+                      {previewPlantTypes.map((plantType, previewIndex) => {
+                        const stackedPreview = previewPlantTypes.length > 1;
+                        const previewStyle: CSSProperties = stackedPreview
+                          ? {
+                            left: `${(previewIndex % 2) * 50}%`,
+                            top: `${Math.floor(previewIndex / 2) * 50}%`,
+                            width: "50%",
+                            height: "50%",
+                          }
+                          : { inset: "5%", width: "90%", height: "90%" };
+                        return (
+                          <img
+                            key={`placement-preview-${plantType}-${previewIndex}`}
+                            src={getPlantImage(plantType)}
+                            alt=""
+                            aria-hidden="true"
+                            draggable={false}
+                            className="pointer-events-none absolute z-30 object-contain opacity-55 drop-shadow-lg"
+                            style={previewStyle}
+                          />
                         );
                       })}
                       {tileExplosionEffects.flatMap((effect) => effect.particles.map((particle) => (
@@ -3830,7 +4068,8 @@ export default function GameScreen() {
                 >
                   {projectiles.filter((projectile) => {
                     const visualY = projectile.visualY ?? projectile.row + PLANT_PROJECTILE_Y_OFFSET;
-                    return projectile.x >= 0 && projectile.x < gridCols && visualY >= 0 && visualY < gridRows;
+                    return (!projectile.launchAt || gameTime >= projectile.launchAt)
+                      && projectile.x >= 0 && projectile.x < gridCols && visualY >= 0 && visualY < gridRows;
                   }).map((projectile) => {
                     const visualY = projectile.visualY ?? projectile.row + PLANT_PROJECTILE_Y_OFFSET;
                     const xRatio = projectile.x / gridCols;
@@ -4093,11 +4332,18 @@ export default function GameScreen() {
         <>
           {gloveSelected && movingPlant && (
             <img
-              src={getPlantImage(movingPlant.type)}
+              src={getNutDamageImage(movingPlant.type, getPlantDamageStage(movingPlant.type, movingPlant.hp))}
               alt=""
               aria-hidden="true"
-              className="tool-cursor-plant"
-              style={{ left: toolCursorPosition.x, top: toolCursorPosition.y }}
+              className={`tool-cursor-plant ${SLEEPING_PLANT_TYPES.includes(movingPlant.type)
+                && movingPlant.sleepingUntil && movingPlant.sleepingUntil > gameTime ? "plant-sprite-sleeping" : ""}`}
+              style={{
+                left: toolCursorPosition.x,
+                top: toolCursorPosition.y,
+                transform: `translate(0, -100%)${SLEEPING_PLANT_TYPES.includes(movingPlant.type)
+                  && movingPlant.sleepingUntil && movingPlant.sleepingUntil > gameTime ? " scaleY(0.72)" : ""}`,
+                transformOrigin: "bottom left",
+              }}
             />
           )}
           <img

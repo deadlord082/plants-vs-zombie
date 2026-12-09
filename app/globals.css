@@ -389,6 +389,12 @@ body {
   filter: hue-rotate(155deg) saturate(0.65) brightness(1.2);
 }
 
+.lawn-frame {
+  position: relative;
+  z-index: 1;
+  clip-path: inset(-4rem 0 round 1.5rem);
+}
+
 .zombie-hypnotized > div > div > img:first-child {
   filter: hue-rotate(245deg) saturate(1.8) brightness(1.05);
   transform: scaleX(-1);
@@ -1130,6 +1136,11 @@ body {
   border: 2px solid #5b3820;
   border-radius: 0.35rem;
   background: #4b301e;
+}
+
+button.preview-slot {
+  padding: 0;
+  cursor: pointer;
 }
 
 .preview-slot.filled {
