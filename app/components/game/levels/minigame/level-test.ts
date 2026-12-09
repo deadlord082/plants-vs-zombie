@@ -36,8 +36,8 @@ export const LEVEL_test: LevelDefinition = {
   tiles: [
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
-    ["waterUp", "waterUp", "waterUp", "waterUp", "waterUp", "waterUp", "waterUp", "waterUp"],
-    ["waterDown", "waterDown", "waterDown", "waterDown", "waterDown", "waterDown", "waterDown", "waterDown"],
+    // ["waterUp", "waterUp", "waterUp", "waterUp", "waterUp", "waterUp", "waterUp", "waterUp"],
+    // ["waterDown", "waterDown", "waterDown", "waterDown", "waterDown", "waterDown", "waterDown", "waterDown"],
     ["normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark"],
     ["normalDark", "normal", "normalDark", "normal", "normalDark", "normal", "normalDark", "normal"],
   ],
@@ -46,7 +46,7 @@ export const LEVEL_test: LevelDefinition = {
   ],
   // Each wave batch spawns together; boss waves use the boss spawn timing.
   waves: [
-    { zombies: [{ type: "peashooterZombie", count: 2 }] },
+    { zombies: [{ type: "basic", count: 2 }] },
     // { zombies: [{ type: "chickenJockeyZombie", count: 1 }] },
     // { zombies: [{ type: "screenDoorZombie", count: 1 }] },
     // { zombies: [{ type: "undyingWraith", count: 1 }] },

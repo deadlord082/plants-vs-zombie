@@ -10,6 +10,7 @@ export interface TileDefinition {
   description: string;
   water?: boolean;
   image?: string;
+  imageClassName?: string;
   objectImage?: string;
   label?: string;
 }
@@ -19,7 +20,8 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     key: "normal",
     layer: "terrain",
     canPlant: true,
-    className: "hover:brightness-110",
+    className: "",
+    imageClassName: "group-hover:brightness-110",
     description: "A sunny lawn tile where plants can be placed.",
     image: "/other/tile-light.webp",
   },
@@ -27,7 +29,8 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     key: "normalDark",
     layer: "terrain",
     canPlant: true,
-    className: "hover:brightness-110",
+    className: "",
+    imageClassName: "group-hover:brightness-110",
     description: "A darker checkerboard lawn tile that supports planting.",
     image: "/other/tile-dark.webp",
   },
@@ -45,7 +48,8 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     layer: "terrain",
     canPlant: false,
     water: true,
-    className: "hover:brightness-110",
+    className: "",
+    imageClassName: "group-hover:brightness-110",
     description: "A water tile. Only aquatic or hovering plants can be planted directly on it.",
     image: "/other/water.webp",
     label: "Water",
@@ -55,7 +59,8 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     layer: "terrain",
     canPlant: false,
     water: true,
-    className: "hover:brightness-110",
+    className: "",
+    imageClassName: "group-hover:brightness-110",
     description: "A water tile. Only aquatic or hovering plants can be planted directly on it.",
     image: "/other/water-up.webp",
     label: "Water (upper edge)",
@@ -65,7 +70,8 @@ export const TILE_DEFINITIONS: Record<TileType, TileDefinition> = {
     layer: "terrain",
     canPlant: false,
     water: true,
-    className: "hover:brightness-110",
+    className: "",
+    imageClassName: "group-hover:brightness-110",
     description: "A water tile. Only aquatic or hovering plants can be planted directly on it.",
     image: "/other/water-down.webp",
     label: "Water (lower edge)",

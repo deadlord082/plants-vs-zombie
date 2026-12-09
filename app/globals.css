@@ -389,7 +389,7 @@ body {
   filter: hue-rotate(155deg) saturate(0.65) brightness(1.2);
 }
 
-.zombie-hypnotized > div > img:first-child {
+.zombie-hypnotized > div > div > img:first-child {
   filter: hue-rotate(245deg) saturate(1.8) brightness(1.05);
   transform: scaleX(-1);
 }

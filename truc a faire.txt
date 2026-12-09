@@ -3,6 +3,7 @@
 cheat code, iamthelord
 
 ??? rajouter un lawnmower par niveaux qui se déclenche une fois dans la lane perdante.
+le lawnmover est le choix d'une upgrade, qui peut remplacer le gant.
 
 faire un meilleur assets pour le trophy impossible
 trouvé assets doom-pea-projectile, doom-nut damaged state

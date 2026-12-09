@@ -1458,7 +1458,8 @@ export default function GameScreen() {
     const movingPlantSpec = movingPlant ? PLANT_SPECS[movingPlant.type] : undefined;
     const waterPlacementAllowed = movingPlant && isWaterTile
       && ((destinationCellPlants.length === 0 && canPlantDirectlyOnWater(movingPlant.type))
-        || (destinationPlatform && movingPlant && !supportsPlantOnTop(movingPlant.type) && destinationPlants.length <= 1));
+        || (destinationPlatform && !supportsPlantOnTop(movingPlant.type)
+          && (destinationPlants.length <= 1 || destinationPlants.every((plant) => PLANT_SPECS[plant.type].puffStack))));
     const canMoveOntoPlatform = Boolean(destinationPlatform) && destinationPlants.length === 0
       && sourcePlants.length === 1 && movingPlant !== undefined && !supportsPlantOnTop(movingPlant.type);
     if (!movingPlant || obstacle
@@ -1477,6 +1478,7 @@ export default function GameScreen() {
       const movingIds = new Set(sourcePlants.map((plant) => plant.id));
       setPlantsState(plantsRef.current.map((plant) =>
         movingIds.has(plant.id) ? { ...plant, row, col, lastContactAt: now } : plant));
+      playSound("planting");
       updatePlayerStatistics({ plantsMoved: sourcePlants.length });
       setMovingPlantId(null);
       setGloveSelected(false);
@@ -1485,6 +1487,33 @@ export default function GameScreen() {
       return;
     }
     if (destinationPlatform) {
+      const movingSingleNonPuff = sourcePlants.length === 1 && !PLANT_SPECS[sourcePlants[0].type].puffStack;
+      const puffDestinations = destinationPlants.filter((plant) => PLANT_SPECS[plant.type].puffStack);
+      if (movingSingleNonPuff && puffDestinations.length > 0) {
+        const compatibleDestinations = puffDestinations
+          .map((destination) => ({
+            destination,
+            type: getPuffFusionType(sourcePlants[0].type, destination.type),
+          }))
+          .filter((entry): entry is { destination: PlantInstance; type: PlantTypeKey } => entry.type !== null);
+        if (compatibleDestinations.length === 0) {
+          setMovingPlantId(null);
+          return;
+        }
+        const consumedIds = new Set([
+          sourcePlants[0].id,
+          ...compatibleDestinations.map(({ destination }) => destination.id),
+        ]);
+        const fusedPlants = compatibleDestinations.map(({ type }) => getPlantInstance(type, row, col, now));
+        setPlantsState(plantsRef.current.filter((plant) => !consumedIds.has(plant.id)).concat(fusedPlants));
+        playSound("planting");
+        setMovingPlantId(null);
+        updatePlayerStatistics({ plantsMoved: sourcePlants.length });
+        setGloveSelected(false);
+        setGloveReadyAt(now + (currentLevelRef.current?.gloveRechargeMs || 0));
+        suppressNextTileClickRef.current = true;
+        return;
+      }
       if (destinationPlants.length !== 1) {
         setMovingPlantId(null);
         return;
@@ -1499,6 +1528,7 @@ export default function GameScreen() {
       const fusedPlant = getPlantInstance(fusionType, row, col, now);
       const consumedIds = new Set([movingPlant.id, destinationPlant.id]);
       setPlantsState(plantsRef.current.filter((plant) => !consumedIds.has(plant.id)).concat(fusedPlant));
+      playSound("planting");
       setMovingPlantId(null);
       updatePlayerStatistics({ plantsMoved: sourcePlants.length });
       setGloveSelected(false);
@@ -1508,33 +1538,54 @@ export default function GameScreen() {
     }
     const isPuffFusion = destinationPlants.some((plant) => PLANT_SPECS[plant.type].puffStack);
     if (destinationPlants.length > 0 && isPuffFusion) {
-      const unusedDestinations = new Set(destinationPlants.map((plant) => plant.id));
-      const compatiblePlants: Array<{ source: PlantInstance; destination: PlantInstance; type: PlantTypeKey }> = [];
-      const unmatchedSources: PlantInstance[] = [];
-      for (const source of sourcePlants) {
-        const compatibleDestination = destinationPlants.find((destination) =>
-          unusedDestinations.has(destination.id) && getPuffFusionType(source.type, destination.type) !== null);
-        if (!compatibleDestination) {
-          unmatchedSources.push(source);
-          continue;
+      const movingSingleNonPuff = sourcePlants.length === 1 && !PLANT_SPECS[sourcePlants[0].type].puffStack;
+      if (movingSingleNonPuff) {
+        const compatibleDestinations = destinationPlants
+          .filter((destination) => PLANT_SPECS[destination.type].puffStack)
+          .map((destination) => ({
+            destination,
+            type: getPuffFusionType(sourcePlants[0].type, destination.type),
+          }))
+          .filter((entry): entry is { destination: PlantInstance; type: PlantTypeKey } => entry.type !== null);
+        if (compatibleDestinations.length === 0) {
+          setMovingPlantId(null);
+          return;
         }
-        const type = getPuffFusionType(source.type, compatibleDestination.type);
-        if (type) {
-          compatiblePlants.push({ source, destination: compatibleDestination, type });
-          unusedDestinations.delete(compatibleDestination.id);
+        const consumedIds = new Set([
+          sourcePlants[0].id,
+          ...compatibleDestinations.map(({ destination }) => destination.id),
+        ]);
+        const fusedPlants = compatibleDestinations.map(({ type }) => getPlantInstance(type, row, col, now));
+        setPlantsState(plantsRef.current.filter((plant) => !consumedIds.has(plant.id)).concat(fusedPlants));
+      } else {
+        const unusedDestinations = new Set(destinationPlants.map((plant) => plant.id));
+        const compatiblePlants: Array<{ source: PlantInstance; destination: PlantInstance; type: PlantTypeKey }> = [];
+        const unmatchedSources: PlantInstance[] = [];
+        for (const source of sourcePlants) {
+          const compatibleDestination = destinationPlants.find((destination) =>
+            unusedDestinations.has(destination.id) && getPuffFusionType(source.type, destination.type) !== null);
+          if (!compatibleDestination) {
+            unmatchedSources.push(source);
+            continue;
+          }
+          const type = getPuffFusionType(source.type, compatibleDestination.type);
+          if (type) {
+            compatiblePlants.push({ source, destination: compatibleDestination, type });
+            unusedDestinations.delete(compatibleDestination.id);
+          }
         }
+        if (compatiblePlants.length === 0) {
+          setMovingPlantId(null);
+          return;
+        }
+        const consumedIds = new Set([
+          ...compatiblePlants.map(({ source }) => source.id),
+          ...compatiblePlants.map(({ destination }) => destination.id),
+        ]);
+        const fusedPlants = compatiblePlants.map(({ type }) => getPlantInstance(type, row, col, now));
+        const movedUnmatched = unmatchedSources.map((plant) => ({ ...plant, row, col, lastContactAt: now }));
+        setPlantsState(plantsRef.current.filter((plant) => !consumedIds.has(plant.id)).concat(fusedPlants, movedUnmatched));
       }
-      if (compatiblePlants.length === 0) {
-        setMovingPlantId(null);
-        return;
-      }
-      const consumedIds = new Set([
-        ...compatiblePlants.map(({ source }) => source.id),
-        ...compatiblePlants.map(({ destination }) => destination.id),
-      ]);
-      const fusedPlants = compatiblePlants.map(({ type }) => getPlantInstance(type, row, col, now));
-      const movedUnmatched = unmatchedSources.map((plant) => ({ ...plant, row, col, lastContactAt: now }));
-      setPlantsState(plantsRef.current.filter((plant) => !consumedIds.has(plant.id)).concat(fusedPlants, movedUnmatched));
     } else if (destinationPlant && sourcePlants.length > 1) {
       const compatibleTypes = sourcePlants.map((plant) => getPuffFusionType(plant.type, destinationPlant.type));
       if (compatibleTypes.every((type) => type === null)) {
@@ -1564,6 +1615,7 @@ export default function GameScreen() {
       const movingIds = new Set(sourcePlants.map((plant) => plant.id));
       setPlantsState(plantsRef.current.map((plant) => movingIds.has(plant.id) ? { ...plant, row, col, lastContactAt: now } : plant));
     }
+    playSound("planting");
     setMovingPlantId(null);
     updatePlayerStatistics({ plantsMoved: sourcePlants.length });
     setGloveSelected(false);
@@ -3550,7 +3602,7 @@ export default function GameScreen() {
                       data-lawn-col={col}
                       disabled={!(shovelSelected && tilePlants.length > 0) && (statue?.type === "crater" || Boolean(statue) && selectedPlant !== "graveBuster" || !terrain.water && !tile.canPlant && selectedPlant !== "graveBuster" && !waterPlacementAllowed) || currentLevel?.mode === "wall-nut-bowling" && col >= 3}
                       aria-label={t(tile.label || "Available lawn tile")}
-                      className={`relative min-h-16 overflow-visible p-2 text-left transition ${tile.className} ${currentLevel?.mode === "wall-nut-bowling" && col === 2 ? "bowling-boundary-tile" : ""}`}
+                      className={`group relative min-h-16 overflow-visible p-2 text-left transition ${tile.className} ${currentLevel?.mode === "wall-nut-bowling" && col === 2 ? "bowling-boundary-tile" : ""}`}
                     >
                       {terrain.image && (
                         <img
@@ -3558,7 +3610,7 @@ export default function GameScreen() {
                           alt=""
                           aria-hidden="true"
                           draggable={false}
-                          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
+                          className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-cover transition ${terrain.imageClassName || ""}`}
                         />
                       )}
                       {statue && (statue.type === "sunflowerStatue" || statue.type === "sunShroomStatue") && (
