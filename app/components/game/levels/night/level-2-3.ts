@@ -34,8 +34,10 @@ export const LEVEL_2_3: LevelDefinition = {
     { row: 5, col: 4, type: "grave" },
   ],
   waves: [
+    { zombies: [{ type: "basic", count: 1 }] },
     { zombies: [{ type: "basic", count: 2 }] },
-    { zombies: [{ type: "basic", count: 2 }] },
+    { zombies: [{ type: "cone", count: 1 }] },
+    { zombies: [{ type: "basic", count: 4 }] },
     { zombies: [{ type: "basic", count: 4 }, { type: "cone", count: 2 }] },
     { zombies: [{ type: "basic", count: 4 }, { type: "undyingWraith", count: 2 }] },
     { zombies: [{ type: "basic", count: 4 }, { type: "cone", count: 3 }, { type: "bucket", count: 1 }] },
