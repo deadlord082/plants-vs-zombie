@@ -152,8 +152,17 @@ body {
   max-height: none;
 }
 
-.bowling-boundary-tile {
-  box-shadow: inset -4px 0 #ef4444, 3px 0 0 #991b1b;
+.bowling-boundary-tile::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 4px;
+  background: #ef4444;
+  box-shadow: 3px 0 0 #991b1b;
+  content: "";
+  pointer-events: none;
 }
 
 .bowling-nut {

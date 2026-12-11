@@ -5,7 +5,7 @@ export const LEVEL_2_8: LevelDefinition = {
   category: "night",
   isNight: true,
   unlockAfterLevelId: 207,
-  initialSun: 150,
+  initialSun: 400,
   title: "Graveyard Rows",
   description: "Graves crowd the rows while waves of wraiths, screen doors, and pole vaulters press forward.",
   initialDelayMs: 20000,

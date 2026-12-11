@@ -103,6 +103,39 @@ const getPuffFusionType = (first: PlantTypeKey, second: PlantTypeKey): PlantType
 };
 const canFusePlants = (first: PlantTypeKey, second: PlantTypeKey) =>
   getFusionType(first, second) !== null || getPuffFusionType(first, second) !== null;
+
+const MAX_PUFF_STACK_SIZE = 4;
+
+const getPuffStackMovePlan = (sources: PlantInstance[], destinations: PlantInstance[]) => {
+  if (sources.length === 0 || destinations.length === 0
+    || sources.length + destinations.length > MAX_PUFF_STACK_SIZE
+    || [...sources, ...destinations].some((plant) => !PLANT_SPECS[plant.type].puffStack)) {
+    return null;
+  }
+
+  const unusedDestinationIds = new Set(destinations.map((plant) => plant.id));
+  const fusions: Array<{ sourceId: string; destinationId: string; type: PlantTypeKey }> = [];
+  const unmatchedSourceIds: string[] = [];
+  for (const source of sources) {
+    const destination = destinations.find((plant) =>
+      unusedDestinationIds.has(plant.id) && getPuffFusionType(source.type, plant.type) !== null);
+    if (!destination) {
+      unmatchedSourceIds.push(source.id);
+      continue;
+    }
+
+    const type = getPuffFusionType(source.type, destination.type);
+    if (type) {
+      fusions.push({ sourceId: source.id, destinationId: destination.id, type });
+      unusedDestinationIds.delete(destination.id);
+    } else {
+      unmatchedSourceIds.push(source.id);
+    }
+  }
+
+  return { fusions, unmatchedSourceIds };
+};
+
 const describeChallenge = (challenge: LevelChallenge, language: Language) => {
   switch (challenge.type) {
     case "produceSun":
@@ -1402,7 +1435,7 @@ export default function GameScreen() {
         return;
       }
     } else if (plantsAbovePlatform.length === 0 || (spec.puffStack && plantsAbovePlatform.every((plant) => PLANT_SPECS[plant.type].puffStack))) {
-      if (spec.puffStack && plantsAbovePlatform.length >= 4) return;
+      if (spec.puffStack && plantsAbovePlatform.length >= MAX_PUFF_STACK_SIZE) return;
       nextPlants.push(getPlantInstance(selectedPlant, row, col, now));
     } else if (plantsAbovePlatform.every((plant) => PLANT_SPECS[plant.type].puffStack)) {
       const compatiblePlants = plantsAbovePlatform
@@ -1500,18 +1533,45 @@ export default function GameScreen() {
           && (destinationPlants.length <= 1 || destinationPlants.every((plant) => PLANT_SPECS[plant.type].puffStack))));
     const canMoveOntoPlatform = Boolean(destinationPlatform) && destinationPlants.length === 0
       && sourcePlants.length === 1 && movingPlant !== undefined && !supportsPlantOnTop(movingPlant.type);
+    const isPuffStackRegroup = sourcePlants.length > 0 && destinationPlants.length > 0
+      && [...sourcePlants, ...destinationPlants].every((plant) => PLANT_SPECS[plant.type].puffStack);
+    const hasOnlyPuffDestinations = destinationPlants.length > 0
+      && destinationPlants.every((plant) => PLANT_SPECS[plant.type].puffStack);
     if (!movingPlant || obstacle
       || (movingPlantSpec?.waterOnly && !isWaterTile)
       || (!isWaterTile && !terrain.canPlant && destinationCellPlants.length === 0)
       || (isWaterTile && !waterPlacementAllowed)
-      || (destinationPlatform && sourcePlants.length !== 1)
-      || (destinationPlants.length > 0 && !destinationPlatform
-        && !sourcePlants.every((plant) => PLANT_SPECS[plant.type].puffStack)
-        && !PLANT_SPECS[destinationPlant?.type || movingPlant.type].puffStack)) {
+      || (destinationPlatform && sourcePlants.length !== 1 && !isPuffStackRegroup)
+      || (destinationPlants.length > 1 && !destinationPlatform && !hasOnlyPuffDestinations)) {
       setMovingPlantId(null);
       return;
     }
     const now = gameTime;
+    if (isPuffStackRegroup) {
+      const movePlan = getPuffStackMovePlan(sourcePlants, destinationPlants);
+      if (!movePlan) {
+        setMovingPlantId(null);
+        return;
+      }
+
+      const consumedIds = new Set([
+        ...sourcePlants.map((plant) => plant.id),
+        ...movePlan.fusions.map(({ destinationId }) => destinationId),
+      ]);
+      const fusedPlants = movePlan.fusions.map(({ type }) => getPlantInstance(type, row, col, now));
+      const movedPlants = sourcePlants
+        .filter((plant) => movePlan.unmatchedSourceIds.includes(plant.id))
+        .map((plant) => ({ ...plant, row, col, lastContactAt: now }));
+      setPlantsState(plantsRef.current.filter((plant) => !consumedIds.has(plant.id)).concat(fusedPlants, movedPlants));
+      playSound("planting");
+      setMovingPlantId(null);
+      updatePlayerStatistics({ plantsMoved: sourcePlants.length });
+      setGloveSelected(false);
+      setGloveReadyAt(now + (currentLevelRef.current?.gloveRechargeMs || 0));
+      suppressNextTileClickRef.current = true;
+      return;
+    }
+
     if (canMoveOntoPlatform) {
       const movingIds = new Set(sourcePlants.map((plant) => plant.id));
       setPlantsState(plantsRef.current.map((plant) =>
@@ -1763,26 +1823,30 @@ export default function GameScreen() {
     };
   }, [phase, gameOver, isPaused, introTextIndex, challengeBriefingOpen, readyCountdownIndex, isDefensePlanning]);
 
+  const advanceIntroText = useCallback(() => {
+    if (phase !== "playing" || isPaused || introTextIndex === null || currentLevel === null) return;
+    if (currentLevel.introTexts && introTextIndex + 1 < currentLevel.introTexts.length) {
+      setIntroTextIndex(introTextIndex + 1);
+      return;
+    }
+
+    setIntroTextIndex(null);
+    if (currentLevel.challenges?.length) {
+      setChallengeBriefingOpen(true);
+      setReadyCountdownIndex(null);
+    } else {
+      playSound("startText");
+      setReadyCountdownIndex(0);
+    }
+  }, [phase, isPaused, introTextIndex, currentLevel, playSound]);
+
   useEffect(() => {
     if (phase !== "playing" || isPaused || introTextIndex === null || currentLevel === null) return;
 
-    const timeout = window.setTimeout(() => {
-      if (!currentLevel.introTexts || introTextIndex + 1 >= currentLevel.introTexts.length) {
-        setIntroTextIndex(null);
-        if (currentLevel.challenges?.length) {
-          setChallengeBriefingOpen(true);
-          setReadyCountdownIndex(null);
-        } else {
-          playSound("startText");
-          setReadyCountdownIndex(0);
-        }
-      } else {
-        setIntroTextIndex(introTextIndex + 1);
-      }
-    }, INTRO_TEXT_DURATION_MS);
+    const timeout = window.setTimeout(advanceIntroText, INTRO_TEXT_DURATION_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [phase, isPaused, introTextIndex, currentLevel, playSound]);
+  }, [phase, isPaused, introTextIndex, currentLevel, advanceIntroText]);
 
   useEffect(() => {
     if (phase !== "playing" || isPaused || readyCountdownIndex === null) return;
@@ -2389,7 +2453,7 @@ export default function GameScreen() {
           if (plantSpec.fusionOf?.includes("peaShooter") || plant.type === "peaShooter") playSound("peaShooting");
           else if (plantSpec.puffStack) playSound("puffShot");
           const shots = Array.from({ length: plantSpec.shotsPerBurst || 1 }, (_, index): Projectile => ({
-            id: createId(), row: plant.row, x: plant.col + 0.5, visualY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
+            id: createId(), row: plant.row, x: plant.col + 0.78, visualY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
             damage: (plantSpec.projectileDamage || plantSpec.damage || 20) * (isSunshooterBonusShot ? 2 : 1), pierces: plantSpec.pierces === true,
             sunOnHit: isSunshooterBonusShot ? 25 : undefined, sizePx: isSunshooterBonusShot ? 30 : undefined,
             image: isSunshooterBonusShot ? "/other/sun.webp" : plantSpec.projectileImage, blastDamage: plantSpec.projectileBlastDamage,
@@ -2423,10 +2487,14 @@ export default function GameScreen() {
             const direction = radius > 0 ? index * Math.PI / 4 : 0;
             const angle = direction + (random() - 0.5) * (radius > 0 ? 0.22 : 0.18);
             const speed = (radius > 0 ? 2.2 + random() * 0.6 : 9.5 + random()) * GAME_TICK_MS / 1000;
+            const projectileId = createId();
+            const startX = plant.col + (radius > 0 ? 0.5 : 0.78);
+            const startY = plant.row + PLANT_PROJECTILE_Y_OFFSET;
+            newlyLaunchedProjectileIds.add(projectileId);
             nextProjectiles.push({
-              id: createId(),
+              id: projectileId,
               row: plant.row,
-              x: plant.col + 0.5,
+              x: startX,
               damage: 0,
               pierces: false,
               image: plantSpec.fumeSporeImage || (random() < 0.5 ? "/plants/spore.webp" : "/plants/spore2.webp"),
@@ -2434,9 +2502,9 @@ export default function GameScreen() {
               launchAt: now,
               speedXPerTick: Math.cos(angle) * speed,
               speedYPerTick: Math.sin(angle) * speed,
-              visualY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
-              originX: plant.col + 0.5,
-              originY: plant.row + PLANT_PROJECTILE_Y_OFFSET,
+              visualY: startY,
+              originX: startX,
+              originY: startY,
               maxDistance: range,
               expiresAt: now + animationDuration,
               visualOnly: true,
@@ -3290,7 +3358,7 @@ export default function GameScreen() {
     if (plantsAbovePlatform.length === 0) return [plantType];
     const allPuffShrooms = plantsAbovePlatform.every((plant) => PLANT_SPECS[plant.type].puffStack);
     if (PLANT_SPECS[plantType].puffStack && allPuffShrooms) {
-      return plantsAbovePlatform.length < 4 ? [plantType] : [];
+      return plantsAbovePlatform.length < MAX_PUFF_STACK_SIZE ? [plantType] : [];
     }
     if (allPuffShrooms) {
       return plantsAbovePlatform
@@ -3326,6 +3394,17 @@ export default function GameScreen() {
     if (obstacle || (PLANT_SPECS[movingPlant.type].waterOnly && !isWaterTile)
       || (!isWaterTile && !terrain.canPlant && destinationCellPlants.length === 0)
       || (isWaterTile && !waterPlacementAllowed)) return [];
+
+    const isPuffStackRegroup = sourcePlants.length > 0 && destinationPlants.length > 0
+      && [...sourcePlants, ...destinationPlants].every((plant) => PLANT_SPECS[plant.type].puffStack);
+    if (isPuffStackRegroup) {
+      const movePlan = getPuffStackMovePlan(sourcePlants, destinationPlants);
+      if (!movePlan) return [];
+      return movePlan.fusions.map(({ type }) => type)
+        .concat(sourcePlants
+          .filter((plant) => movePlan.unmatchedSourceIds.includes(plant.id))
+          .map((plant) => plant.type));
+    }
 
     if (destinationPlatform) {
       if (sourcePlants.length !== 1) return [];
@@ -3446,7 +3525,11 @@ export default function GameScreen() {
     : undefined;
 
   return (
-    <div className={`min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8 ${phase === "credits" ? "credits-mode" : ""}`} style={levelBackgroundStyle}>
+    <div
+      className={`min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8 ${phase === "credits" ? "credits-mode" : ""}`}
+      style={levelBackgroundStyle}
+      onClick={advanceIntroText}
+    >
       <div className="mx-auto max-w-7xl">
         <h1 className="text-4xl font-bold tracking-tight text-lime-300">{title}</h1>
 
@@ -4059,7 +4142,7 @@ export default function GameScreen() {
                 )}
 
                 <div
-                  className="pointer-events-none absolute inset-1 z-20 grid gap-0 overflow-visible sm:inset-2"
+                  className="pointer-events-none absolute inset-1 z-[5] grid gap-0 overflow-visible sm:inset-2"
                   aria-hidden="true"
                   style={{
                     gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
